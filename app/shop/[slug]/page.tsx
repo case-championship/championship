@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Scissors, Clock, BadgeDollarSign, User, Calendar, Phone, Check, AlertCircle } from "lucide-react";
 
@@ -107,6 +108,7 @@ function BookingPageContent() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Не удалось записаться");
+      localStorage.setItem(`bb_customer_phone_${slug}`, phone.trim());
       setSuccess({
         when: datetime.toLocaleString("ru-RU", { dateStyle: "full", timeStyle: "short" }),
         service: selectedService?.name || "Услуга",
@@ -162,12 +164,20 @@ function BookingPageContent() {
             <div className="flex justify-between gap-4"><span className="text-[#8a827c]">Когда</span><span className="font-medium text-[#1f1a17]">{success.when}</span></div>
           </div>
           <p className="mt-6 text-xs text-[#8a827c]">Если нужно внести изменения, пожалуйста, свяжитесь с салоном напрямую.</p>
-          <button
-            onClick={() => { setSuccess(null); setServiceId(null); setMasterId(null); setTime(""); setName(""); setPhone(""); setSubmitError(""); }}
-            className="mt-6 text-sm font-medium text-[#1f1a17] underline underline-offset-4 hover:text-[#6b625c]"
-          >
-            Записаться ещё раз
-          </button>
+          <div className="mt-6 flex flex-col items-center gap-3">
+            <Link
+              href={`/shop/${slug}/orders`}
+              className="inline-flex items-center rounded-lg bg-[#1f1a17] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#3a3330]"
+            >
+              Посмотреть мои записи
+            </Link>
+            <button
+              onClick={() => { setSuccess(null); setServiceId(null); setMasterId(null); setTime(""); setName(""); setPhone(""); setSubmitError(""); }}
+              className="text-sm font-medium text-[#1f1a17] underline underline-offset-4 hover:text-[#6b625c]"
+            >
+              Записаться ещё раз
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -303,7 +313,7 @@ function BookingPageContent() {
           </div>
 
           {/* Summary / contact */}
-          <div className="lg:col-span-2">
+          <div className="lg:col-span-2 flex flex-col gap-3">
             <form onSubmit={submit} className="sticky top-24 rounded-2xl border border-[#e8e2dc] bg-white p-5 shadow-sm">
               <h2 className="text-base font-semibold text-[#1f1a17]">Ваши данные</h2>
               <p className="mt-1 text-sm text-[#6b625c]">Мы передадим их салону для оформления записи.</p>
@@ -363,6 +373,9 @@ function BookingPageContent() {
               </Button>
               <p className="mt-3 text-center text-[11px] text-[#8a827c]">Оплата сейчас не требуется. Оплатите в салоне.</p>
             </form>
+            <Link href={`/shop/${slug}/orders`}>
+              <Button className="w-full h-10" variant="outline">Посмотреть мои записи</Button>
+            </Link>
           </div>
         </div>
       </main>

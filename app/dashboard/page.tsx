@@ -164,6 +164,23 @@ export default function DashboardPage() {
     );
   }
 
+  async function cancelOrder(orderId: number) {
+    if (!token) return;
+    if (!confirm("Отменить эту запись?")) return;
+    const res = await fetch(`/api/orders/${orderId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ action: "cancel" }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      setError(data.error || "Не удалось отменить запись");
+      return;
+    }
+    setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, status: "cancelled" } : o)));
+    flash("Запись отменена");
+  }
+
   function signOut() {
     localStorage.removeItem("bb_token");
     router.push("/");
@@ -424,7 +441,8 @@ export default function DashboardPage() {
                     <th className="py-2 pr-3 font-medium">Услуга</th>
                     <th className="py-2 pr-3 font-medium">Мастер</th>
                     <th className="py-2 pr-3 font-medium">Цена</th>
-                    <th className="py-2 font-medium">Статус</th>
+                    <th className="py-2 pr-3 font-medium">Статус</th>
+                    <th className="py-2 font-medium">Действие</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -441,10 +459,26 @@ export default function DashboardPage() {
                       </td>
                       <td className="py-3 pr-3 text-[#3d3733]">{o.master_name}</td>
                       <td className="py-3 pr-3 text-[#3d3733]">{fmtPrice(o.price_cents)}</td>
-                      <td className="py-3">
-                        <span className="inline-flex rounded-full bg-[#ecf7ee] px-2 py-0.5 text-xs font-medium text-[#2f7a45]">
-                          {o.status === "booked" ? "Забронировано" : o.status}
+                      <td className="py-3 pr-3">
+                        <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${
+                          o.status === "cancelled"
+                            ? "bg-[#fbf0ef] text-[#c44b3f]"
+                            : "bg-[#ecf7ee] text-[#2f7a45]"
+                        }`}>
+                          {o.status === "booked" ? "Забронировано" : o.status === "cancelled" ? "Отменено" : o.status}
                         </span>
+                      </td>
+                      <td className="py-3">
+                        {o.status === "booked" ? (
+                          <button
+                            onClick={() => cancelOrder(o.id)}
+                            className="rounded-md border border-[#e7cfc9] px-2.5 py-1.5 text-xs font-medium text-[#c44b3f] hover:bg-[#fff7f6]"
+                          >
+                            Отменить
+                          </button>
+                        ) : (
+                          <span className="text-xs text-[#a39b94]">—</span>
+                        )}
                       </td>
                     </tr>
                   ))}
