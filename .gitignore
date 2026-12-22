@@ -13,9 +13,6 @@ venv/
 *.joblib
 *.pkl
 
-# Project structure
-project_tree.txt
-
 # IDE / OS
 .idea/
 .vscode/
