@@ -1,7 +1,5 @@
 .
 ├── project_tree.txt
-├── pyproject.toml
-├── README.md
-└── requirements.txt
+└── README.md
 
-1 directory, 4 files
+1 directory, 2 files
