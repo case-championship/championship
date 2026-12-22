@@ -1,0 +1,275 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg-1: #eef7c4;
+  --bg-2: #fdf3d4;
+  --bg-3: #fde0cf;
+  --bg-4: #fdd9d9;
+  --dark-1: #7a7468;
+  --dark-2: #2a2825;
+  --text: #1f1d1a;
+  --muted: #8f8a80;
+  --line: #e4e1da;
+  --accent: #fdf1d5;
+  --accent-hover: #f8e6b8;
+  --danger: #b5523b;
+  --radius: 22px;
+  --font: "JetBrains Mono", "Fira Code", "Courier New", monospace;
+}
+
+body {
+  min-height: 100vh;
+  font-family: var(--font);
+  color: var(--text);
+  background:
+    radial-gradient(circle at 1px 1px, rgba(0,0,0,0.06) 1px, transparent 0) 0 0 / 22px 22px,
+    linear-gradient(135deg, var(--bg-1) 0%, var(--bg-2) 35%, var(--bg-3) 75%, var(--bg-4) 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+[hidden] { display: none !important; }
+
+.auth-card {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: 940px;
+  max-width: 100%;
+  min-height: 560px;
+  background: #fff;
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: 0 30px 60px -20px rgba(120, 90, 40, 0.25);
+}
+
+/* Левая панель */
+.auth-visual {
+  position: relative;
+  background:
+    radial-gradient(circle at 75% 15%, rgba(230, 220, 195, 0.45), transparent 40%),
+    linear-gradient(170deg, var(--dark-1) 0%, #4a463f 45%, var(--dark-2) 100%);
+  color: #fff;
+  padding: 36px;
+  display: flex;
+  flex-direction: column;
+}
+
+.logo { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; }
+
+.rose {
+  position: absolute;
+  right: 36px;
+  bottom: 60px;
+  width: 130px;
+  height: auto;
+  opacity: 0.9;
+}
+
+.welcome {
+  margin-top: auto;
+  font-size: 34px;
+  font-weight: 400;
+  letter-spacing: 0.5px;
+  line-height: 1.2;
+  position: relative;
+  z-index: 1;
+}
+
+/* Правая панель */
+.auth-form {
+  padding: 40px 46px 36px;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Свитч Вход / Регистрация */
+.switch {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: #f5f2ea;
+  border-radius: 999px;
+  padding: 4px;
+  margin-bottom: 28px;
+}
+
+.switch-btn {
+  position: relative;
+  z-index: 1;
+  background: none;
+  border: none;
+  font: inherit;
+  font-size: 13px;
+  color: var(--muted);
+  padding: 10px 0;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+.switch-btn.active { color: var(--text); }
+
+.switch-thumb {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc(50% - 4px);
+  background: var(--accent);
+  border-radius: 999px;
+  transition: transform 0.25s ease;
+}
+.switch.is-register .switch-thumb { transform: translateX(100%); }
+
+.title {
+  font-size: 30px;
+  font-weight: 400;
+  margin-bottom: 28px;
+}
+
+.field { margin-bottom: 22px; }
+
+.label {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+
+input[type="text"],
+input[type="email"],
+input[type="tel"],
+input[type="password"] {
+  width: 100%;
+  font: inherit;
+  font-size: 16px;
+  color: var(--text);
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--line);
+  padding: 8px 0 10px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+#login { border-bottom: 1.5px solid var(--text); }
+input:focus { border-bottom-color: var(--text); }
+input.invalid { border-bottom-color: var(--danger); }
+
+.password-wrap { position: relative; }
+.password-wrap input { padding-right: 30px; }
+
+.toggle-pass {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 4px;
+}
+.toggle-pass:hover { color: var(--text); }
+
+.error {
+  display: block;
+  min-height: 16px;
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--danger);
+}
+
+/* Чекбокс */
+.remember {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 24px;
+  font-size: 13px;
+}
+
+.checkbox { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.checkbox input { position: absolute; opacity: 0; pointer-events: none; }
+
+.box {
+  width: 16px;
+  height: 16px;
+  border: 1px solid #d8d4cc;
+  border-radius: 3px;
+  background: #fff;
+  position: relative;
+  transition: background 0.2s;
+}
+.checkbox input:checked + .box { background: var(--accent-hover); border-color: var(--accent-hover); }
+.checkbox input:checked + .box::after {
+  content: "";
+  position: absolute;
+  left: 5px; top: 1px;
+  width: 4px; height: 9px;
+  border: solid var(--text);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.hint {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #555;
+  color: #fff;
+  font-size: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: help;
+}
+
+/* Кнопка */
+.submit {
+  width: 100%;
+  padding: 18px;
+  font: inherit;
+  font-size: 14px;
+  letter-spacing: 0.5px;
+  color: var(--text);
+  background: var(--accent);
+  border: none;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.1s;
+}
+.submit:hover { background: var(--accent-hover); }
+.submit:active { transform: scale(0.99); }
+.submit:disabled { opacity: 0.6; cursor: progress; }
+
+.form-message {
+  min-height: 18px;
+  margin-top: 12px;
+  font-size: 12px;
+  text-align: center;
+  color: var(--danger);
+}
+.form-message.success { color: #4f7a3a; }
+
+.form-footer {
+  margin-top: auto;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+}
+.form-footer a { color: var(--text); text-decoration: none; }
+.form-footer a:hover { text-decoration: underline; }
+
+/* Адаптив */
+@media (max-width: 760px) {
+  .auth-card { grid-template-columns: 1fr; min-height: auto; }
+  .auth-visual { min-height: 240px; }
+  .rose { width: 90px; bottom: 20px; }
+  .welcome { font-size: 26px; }
+  .auth-form { padding: 32px 28px 28px; }
+}
