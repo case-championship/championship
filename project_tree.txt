@@ -1,5 +1,0 @@
-.
-├── project_tree.txt
-└── README.md
-
-1 directory, 2 files
