@@ -7,7 +7,7 @@ export async function DELETE(
   ctx: RouteContext<"/api/services/[id]">
 ) {
   const shop = getShopFromRequest(request);
-  if (!shop) return Response.json({ error: "Unauthorized" }, { status: 401 });
+  if (!shop) return Response.json({ error: "Не авторизован" }, { status: 401 });
   const { id } = await ctx.params;
   const db = getDb();
   const res = db

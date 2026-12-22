@@ -5,7 +5,7 @@ export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => ({}));
   const name = String(body.name || "").trim();
   if (!name) {
-    return Response.json({ error: "Shop name is required" }, { status: 400 });
+    return Response.json({ error: "Название салона обязательно" }, { status: 400 });
   }
   const db = getDb();
   const token = uid("shp_");

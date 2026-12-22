@@ -70,14 +70,14 @@ export default function DashboardPage() {
         cache: "no-store",
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to load");
+      if (!res.ok) throw new Error(data.error || "Не удалось загрузить данные");
       setShop(data.shop);
       setMasters(data.masters);
       setServices(data.services);
       setLinks(data.links);
       setOrders(data.orders);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to load");
+      setError(err instanceof Error ? err.message : "Не удалось загрузить данные");
     } finally {
       setLoading(false);
     }
@@ -107,14 +107,14 @@ export default function DashboardPage() {
       body: JSON.stringify({ name: masterName, phone: masterPhone }),
     });
     const data = await res.json();
-    if (!res.ok) { setError(data.error || "Failed"); return; }
+    if (!res.ok) { setError(data.error || "Ошибка"); return; }
     setMasterName(""); setMasterPhone("");
-    flash("Master added");
+    flash("Мастер добавлен");
     load(token);
   }
 
   async function removeMaster(id: number) {
-    if (!token || !confirm("Remove this master?")) return;
+    if (!token || !confirm("Удалить этого мастера?")) return;
     await fetch(`/api/masters/${id}`, { method: "DELETE", headers: { Authorization: `Bearer ${token}` } });
     load(token);
   }
@@ -132,14 +132,14 @@ export default function DashboardPage() {
       }),
     });
     const data = await res.json();
-    if (!res.ok) { setError(data.error || "Failed"); return; }
+    if (!res.ok) { setError(data.error || "Ошибка"); return; }
     setServiceName(""); setServiceDuration("60"); setServicePrice("0");
-    flash("Service added");
+    flash("Услуга добавлена");
     load(token);
   }
 
   async function removeService(id: number) {
-    if (!token || !confirm("Remove this service?")) return;
+    if (!token || !confirm("Удалить эту услугу?")) return;
     await fetch(`/api/services/${id}`, { method: "DELETE", headers: { Authorization: `Bearer ${token}` } });
     load(token);
   }
@@ -176,18 +176,18 @@ export default function DashboardPage() {
   }
 
   function fmtPrice(cents: number) {
-    return `$${(cents / 100).toFixed(2)}`;
+    return new Intl.NumberFormat("ru-RU", { style: "currency", currency: "RUB", maximumFractionDigits: 0 }).format(cents / 100);
   }
 
   function fmtDate(iso: string) {
     const d = new Date(iso);
-    return d.toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+    return d.toLocaleString("ru-RU", { dateStyle: "medium", timeStyle: "short" });
   }
 
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#faf8f6] text-[#6b625c]">
-        Loading your dashboard...
+        Загружаем панель управления...
       </div>
     );
   }
@@ -196,7 +196,7 @@ export default function DashboardPage() {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#faf8f6] text-[#6b625c]">
         <p>{error}</p>
-        <Button onClick={() => router.push("/")} className="bg-[#1f1a17] text-white">Go home</Button>
+        <Button onClick={() => router.push("/")} className="bg-[#1f1a17] text-white">На главную</Button>
       </div>
     );
   }
@@ -211,13 +211,13 @@ export default function DashboardPage() {
             </div>
             <div>
               <div className="text-sm font-semibold text-[#1f1a17]">{shop?.name}</div>
-              <div className="text-xs text-[#8a827c]">Shop dashboard</div>
+              <div className="text-xs text-[#8a827c]">Панель управления салоном</div>
             </div>
           </div>
           <div className="flex items-center gap-3">
             {notice && <span className="text-xs text-[#2f7a45]">{notice}</span>}
             <button onClick={signOut} className="inline-flex items-center gap-1.5 text-sm text-[#6b625c] hover:text-[#1f1a17]">
-              <LogOut size={15} /> Sign out
+              <LogOut size={15} /> Выйти
             </button>
           </div>
         </div>
@@ -232,15 +232,15 @@ export default function DashboardPage() {
             <div>
               <div className="flex items-center gap-2 text-sm font-medium text-[#1f1a17]">
                 <Link2 size={16} className="text-[#8a827c]" />
-                Your customer booking link
+                Ссылка для записи клиентов
               </div>
-              <p className="mt-1 text-sm text-[#6b625c]">Share this link on your website or social media so customers can book.</p>
+              <p className="mt-1 text-sm text-[#6b625c]">Разместите эту ссылку на сайте или в социальных сетях, чтобы клиенты могли записаться онлайн.</p>
             </div>
             <div className="flex items-center gap-2">
-              <code className="rounded-md bg-[#f5f2ef] px-3 py-2 text-xs text-[#3d3733] break-all">{bookingUrl}</code>
+              <code className="rounded-md bg-[#f5f2ef] px-3 py-2 text-xs text-[#3d3733] text-nowrap">{bookingUrl}</code>
               <button onClick={copyLink} className="inline-flex items-center gap-1 rounded-md border border-[#ddd6cf] px-3 py-2 text-xs font-medium text-[#3d3733] hover:bg-[#faf8f6]">
                 {copied ? <Check size={14} /> : <Copy size={14} />}
-                {copied ? "Copied" : "Copy"}
+                {copied ? "Скопировано" : "Копировать"}
               </button>
             </div>
           </div>
@@ -251,36 +251,36 @@ export default function DashboardPage() {
           <section className="rounded-2xl border border-[#e8e2dc] bg-white p-5">
             <div className="mb-4 flex items-center gap-2">
               <Users size={18} className="text-[#8a827c]" />
-              <h2 className="text-base font-semibold text-[#1f1a17]">Masters</h2>
+              <h2 className="text-base font-semibold text-[#1f1a17]">Мастера</h2>
               <span className="ml-auto rounded-full bg-[#f5f2ef] px-2 py-0.5 text-xs text-[#6b625c]">{masters.length}</span>
             </div>
             <form onSubmit={addMaster} className="mb-4 flex flex-col gap-2 sm:flex-row">
               <input
                 value={masterName}
                 onChange={(e) => setMasterName(e.target.value)}
-                placeholder="Master name"
+                placeholder="Имя мастера"
                 className="flex-1 rounded-lg border border-[#ddd6cf] px-3 py-2 text-sm outline-none focus:border-[#a39b94] focus:ring-2 focus:ring-[#e8e2dc]"
                 required
               />
               <input
                 value={masterPhone}
                 onChange={(e) => setMasterPhone(e.target.value)}
-                placeholder="Phone (optional)"
+                placeholder="Телефон (необязательно)"
                 className="w-full sm:w-40 rounded-lg border border-[#ddd6cf] px-3 py-2 text-sm outline-none focus:border-[#a39b94] focus:ring-2 focus:ring-[#e8e2dc]"
               />
               <Button type="submit" className="h-9 bg-[#1f1a17] text-white hover:bg-[#3a3330] rounded-lg px-3">
-                <Plus size={15} /> Add
+                <Plus size={15} /> Добавить
               </Button>
             </form>
             <div className="space-y-2">
-              {masters.length === 0 && <p className="text-sm text-[#8a827c] py-4 text-center">No masters yet. Add your first master above.</p>}
+              {masters.length === 0 && <p className="text-sm text-[#8a827c] py-4 text-center">Мастеров пока нет. Добавьте первого мастера выше.</p>}
               {masters.map((m) => (
                 <div key={m.id} className="flex items-center justify-between rounded-lg border border-[#efeae5] px-3 py-2.5">
                   <div>
                     <div className="text-sm font-medium text-[#1f1a17]">{m.name}</div>
                     {m.phone && <div className="flex items-center gap-1 text-xs text-[#8a827c]"><Phone size={11} />{m.phone}</div>}
                   </div>
-                  <button onClick={() => removeMaster(m.id)} className="rounded-md p-1.5 text-[#a39b94] hover:bg-[#fbf0ef] hover:text-[#c44b3f]" title="Remove">
+                  <button onClick={() => removeMaster(m.id)} className="rounded-md p-1.5 text-[#a39b94] hover:bg-[#fbf0ef] hover:text-[#c44b3f]" title="Удалить">
                     <Trash2 size={15} />
                   </button>
                 </div>
@@ -292,20 +292,20 @@ export default function DashboardPage() {
           <section className="rounded-2xl border border-[#e8e2dc] bg-white p-5">
             <div className="mb-4 flex items-center gap-2">
               <Sparkles size={18} className="text-[#8a827c]" />
-              <h2 className="text-base font-semibold text-[#1f1a17]">Services</h2>
+              <h2 className="text-base font-semibold text-[#1f1a17]">Услуги</h2>
               <span className="ml-auto rounded-full bg-[#f5f2ef] px-2 py-0.5 text-xs text-[#6b625c]">{services.length}</span>
             </div>
-            <form onSubmit={addService} className="mb-4 space-y-2">
+            <form onSubmit={addService} className="mb-4 space-y-4">
               <input
                 value={serviceName}
                 onChange={(e) => setServiceName(e.target.value)}
-                placeholder="Service name (e.g. Haircut)"
+                placeholder="Название услуги (например, Стрижка)"
                 className="w-full rounded-lg border border-[#ddd6cf] px-3 py-2 text-sm outline-none focus:border-[#a39b94] focus:ring-2 focus:ring-[#e8e2dc]"
                 required
               />
               <div className="flex gap-2">
                 <label className="flex-1">
-                  <span className="mb-1 block text-xs text-[#8a827c]">Duration (min)</span>
+                  <span className="mb-1 block text-xs text-[#8a827c]">Длительность (мин)</span>
                   <input
                     type="number"
                     min={5}
@@ -317,7 +317,7 @@ export default function DashboardPage() {
                   />
                 </label>
                 <label className="flex-1">
-                  <span className="mb-1 block text-xs text-[#8a827c]">Price ($)</span>
+                  <span className="mb-1 block text-xs text-[#8a827c]">Цена (₽)</span>
                   <input
                     type="number"
                     min={0}
@@ -330,23 +330,23 @@ export default function DashboardPage() {
                 </label>
                 <div className="flex items-end">
                   <Button type="submit" className="h-9 bg-[#1f1a17] text-white hover:bg-[#3a3330] rounded-lg px-3">
-                    <Plus size={15} /> Add
+                    <Plus size={15} /> Добавить
                   </Button>
                 </div>
               </div>
             </form>
             <div className="space-y-2">
-              {services.length === 0 && <p className="text-sm text-[#8a827c] py-4 text-center">No services yet. Add what you offer.</p>}
+              {services.length === 0 && <p className="text-sm text-[#8a827c] py-4 text-center">Услуг пока нет. Добавьте услуги, которые вы оказываете.</p>}
               {services.map((s) => (
                 <div key={s.id} className="flex items-center justify-between rounded-lg border border-[#efeae5] px-3 py-2.5">
                   <div>
                     <div className="text-sm font-medium text-[#1f1a17]">{s.name}</div>
                     <div className="mt-0.5 flex items-center gap-3 text-xs text-[#8a827c]">
-                      <span className="inline-flex items-center gap-1"><Clock size={11} />{s.duration_minutes} min</span>
+                      <span className="inline-flex items-center gap-1"><Clock size={11} />{s.duration_minutes} мин</span>
                       <span className="inline-flex items-center gap-1"><BadgeDollarSign size={11} />{fmtPrice(s.price_cents)}</span>
                     </div>
                   </div>
-                  <button onClick={() => removeService(s.id)} className="rounded-md p-1.5 text-[#a39b94] hover:bg-[#fbf0ef] hover:text-[#c44b3f]" title="Remove">
+                  <button onClick={() => removeService(s.id)} className="rounded-md p-1.5 text-[#a39b94] hover:bg-[#fbf0ef] hover:text-[#c44b3f]" title="Удалить">
                     <Trash2 size={15} />
                   </button>
                 </div>
@@ -359,17 +359,17 @@ export default function DashboardPage() {
         <section className="rounded-2xl border border-[#e8e2dc] bg-white p-5">
           <div className="mb-1 flex items-center gap-2">
             <Link2 size={18} className="text-[#8a827c]" />
-            <h2 className="text-base font-semibold text-[#1f1a17]">Who offers what</h2>
+            <h2 className="text-base font-semibold text-[#1f1a17]">Кто какие услуги оказывает</h2>
           </div>
-          <p className="mb-4 text-sm text-[#6b625c]">Tick which services each master can perform. Customers will only see valid combinations.</p>
+          <p className="mb-4 text-sm text-[#6b625c]">Отметьте, какие услуги выполняет каждый мастер. Клиенты увидят только доступные сочетания.</p>
           {masters.length === 0 || services.length === 0 ? (
-            <p className="text-sm text-[#8a827c] py-4 text-center">Add at least one master and one service to set up assignments.</p>
+            <p className="text-sm text-[#8a827c] py-4 text-center">Добавьте хотя бы одного мастера и одну услугу, чтобы настроить назначения.</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-[#efeae5] text-left text-xs text-[#8a827c]">
-                    <th className="py-2 pr-4 font-medium">Master</th>
+                    <th className="py-2 pr-4 font-medium">Мастер</th>
                     {services.map((s) => (
                       <th key={s.id} className="py-2 px-3 font-medium text-center min-w-[100px]">{s.name}</th>
                     ))}
@@ -409,22 +409,22 @@ export default function DashboardPage() {
         <section className="rounded-2xl border border-[#e8e2dc] bg-white p-5">
           <div className="mb-4 flex items-center gap-2">
             <CalendarClock size={18} className="text-[#8a827c]" />
-            <h2 className="text-base font-semibold text-[#1f1a17]">Recent bookings</h2>
+            <h2 className="text-base font-semibold text-[#1f1a17]">Последние записи</h2>
             <span className="ml-auto rounded-full bg-[#f5f2ef] px-2 py-0.5 text-xs text-[#6b625c]">{orders.length}</span>
           </div>
           {orders.length === 0 ? (
-            <p className="text-sm text-[#8a827c] py-6 text-center">No bookings yet. When customers book through your link, they&apos;ll appear here.</p>
+            <p className="text-sm text-[#8a827c] py-6 text-center">Записей пока нет. Когда клиенты запишутся по вашей ссылке, они появятся здесь.</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-[#efeae5] text-left text-xs text-[#8a827c]">
-                    <th className="py-2 pr-3 font-medium">When</th>
-                    <th className="py-2 pr-3 font-medium">Customer</th>
-                    <th className="py-2 pr-3 font-medium">Service</th>
-                    <th className="py-2 pr-3 font-medium">Master</th>
-                    <th className="py-2 pr-3 font-medium">Price</th>
-                    <th className="py-2 font-medium">Status</th>
+                    <th className="py-2 pr-3 font-medium">Когда</th>
+                    <th className="py-2 pr-3 font-medium">Клиент</th>
+                    <th className="py-2 pr-3 font-medium">Услуга</th>
+                    <th className="py-2 pr-3 font-medium">Мастер</th>
+                    <th className="py-2 pr-3 font-medium">Цена</th>
+                    <th className="py-2 font-medium">Статус</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -437,13 +437,13 @@ export default function DashboardPage() {
                       </td>
                       <td className="py-3 pr-3 text-[#3d3733]">
                         {o.service_name}
-                        <span className="text-[#8a827c]"> · {o.duration_minutes}m</span>
+                        <span className="text-[#8a827c]"> · {o.duration_minutes} мин</span>
                       </td>
                       <td className="py-3 pr-3 text-[#3d3733]">{o.master_name}</td>
                       <td className="py-3 pr-3 text-[#3d3733]">{fmtPrice(o.price_cents)}</td>
                       <td className="py-3">
                         <span className="inline-flex rounded-full bg-[#ecf7ee] px-2 py-0.5 text-xs font-medium text-[#2f7a45]">
-                          {o.status}
+                          {o.status === "booked" ? "Забронировано" : o.status}
                         </span>
                       </td>
                     </tr>

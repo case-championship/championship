@@ -3,14 +3,12 @@
 import { useState, useEffect } from "react";
 import { useRouter, redirect } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { Scissors, Store, KeyRound, ArrowRight, Copy, Check } from "lucide-react";
+import { Scissors, KeyRound, ArrowRight, Copy, Check } from "lucide-react";
 
 type Shop = { id: number; name: string; slug: string; token: string };
 
 export default function Home() {
   const router = useRouter();
-  const [mode, setMode] = useState<"register" | "login">("register");
-  const [name, setName] = useState("");
   const [token, setToken] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -23,27 +21,6 @@ export default function Home() {
     }
   });
 
-  async function handleRegister(e: React.FormEvent) {
-    e.preventDefault();
-    setLoading(true);
-    setError("");
-    try {
-      const res = await fetch("/api/shops", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to create shop");
-      setCreated(data.shop);
-      localStorage.setItem("bb_token", data.shop.token);
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Something went wrong");
-    } finally {
-      setLoading(false);
-    }
-  }
-
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
@@ -55,11 +32,11 @@ export default function Home() {
         body: JSON.stringify({ token }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Login failed");
+      if (!res.ok) throw new Error(data.error || "Не удалось войти");
       localStorage.setItem("bb_token", data.shop.token);
       router.push("/dashboard");
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Something went wrong");
+      setError(err instanceof Error ? err.message : "Что-то пошло не так");
     } finally {
       setLoading(false);
     }
@@ -86,8 +63,8 @@ export default function Home() {
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#1f1a17] text-white">
               <Scissors size={18} />
             </div>
-            <span className="text-lg font-semibold tracking-tight text-[#1f1a17]">
-              BeautyBook
+            <span className="text-2xl font-semibold tracking-tight text-[#1f1a17]">
+              VAS
             </span>
           </div>
         </div>
@@ -96,27 +73,27 @@ export default function Home() {
       <main className="mx-auto grid max-w-5xl gap-12 px-6 py-16 lg:grid-cols-2 lg:items-center">
         <div className="space-y-6">
           <p className="inline-flex items-center rounded-full border border-[#e6e0da] bg-white px-3 py-1 text-xs font-medium tracking-wide text-[#6b625c]">
-            Booking, made simple
+            Запись без лишних хлопот
           </p>
           <h1 className="text-4xl font-semibold leading-tight tracking-tight text-[#1f1a17] sm:text-5xl">
-            The easiest way for your clients to book.
+            Самый простой способ для клиентов записаться к вам
           </h1>
           <p className="max-w-md text-base leading-7 text-[#6b625c]">
-            Create a page for your beauty shop in minutes. Add your masters and services,
-            share a link, and let customers book the right time — no back-and-forth messages.
+            Создайте страницу своего салона красоты за несколько минут. Добавьте мастеров и услуги,
+            поделитесь ссылкой — и клиенты смогут сами выбрать удобное время без переписок.
           </p>
           <div className="flex gap-8 pt-4 text-sm text-[#6b625c]">
             <div>
               <div className="text-2xl font-semibold text-[#1f1a17]">1</div>
-              <div className="mt-1">Sign in by provided token</div>
+              <div className="mt-1">Войдите по выданному токену</div>
             </div>
             <div>
               <div className="text-2xl font-semibold text-[#1f1a17]">2</div>
-              <div className="mt-1">Add masters & services</div>
+              <div className="mt-1">Добавьте мастеров и услуги</div>
             </div>
             <div>
               <div className="text-2xl font-semibold text-[#1f1a17]">3</div>
-              <div className="mt-1">Share your link</div>
+              <div className="mt-1">Поделитесь ссылкой</div>
             </div>
           </div>
         </div>
@@ -125,31 +102,32 @@ export default function Home() {
           {!created ? (
             <>
               <div className="mb-6 flex justify-center">
-                <p className="text-3xl font-bold">Sign in</p>
+                <p className="text-3xl font-bold text-[#1f1a17]">Вход</p>
               </div>
 
               <form onSubmit={handleLogin} className="space-y-4">
                 <div>
                   <label className="mb-1.5 block text-sm font-medium text-[#3d3733]">
-                    Access token
+                    Токен доступа
                   </label>
                   <div className="relative">
                     <KeyRound className="absolute left-3 top-1/2 -translate-y-1/2 text-[#a39b94]" size={16} />
                     <input
                       value={token}
+                      type="password"
                       onChange={(e) => setToken(e.target.value)}
-                      placeholder="Paste your shop token"
+                      placeholder="Вставьте токен вашего салона"
                       className="w-full rounded-lg border border-[#ddd6cf] bg-white py-2.5 pl-9 pr-3 text-sm text-[#1f1a17] placeholder:text-[#b5ada6] outline-none focus:border-[#a39b94] focus:ring-2 focus:ring-[#e8e2dc]"
                       required
                     />
                   </div>
                   <p className="mt-2 text-xs text-[#8a827c]">
-                    The token was shown when your shop was created. Keep it private.
+                    Токен был выдан при создании салона. Храните его в секрете.
                   </p>
                 </div>
                 {error && <p className="text-sm text-[#c44b3f]">{error}</p>}
                 <Button type="submit" disabled={loading} className="w-full h-10 bg-[#1f1a17] text-white hover:bg-[#3a3330] rounded-lg">
-                  {loading ? "Signing in..." : "Sign in to dashboard"}
+                  {loading ? "Входим..." : "Войти в панель управления"}
                   {!loading && <ArrowRight size={16} className="ml-1" />}
                 </Button>
               </form>
@@ -160,22 +138,22 @@ export default function Home() {
                 <Check size={22} />
               </div>
               <div>
-                <h2 className="text-xl font-semibold text-[#1f1a17]">Your shop is ready</h2>
+                <h2 className="text-xl font-semibold text-[#1f1a17]">Ваш салон готов</h2>
                 <p className="mt-1 text-sm text-[#6b625c]">
-                  Save your access token — you&apos;ll need it to manage <span className="font-medium text-[#3d3733]">{created.name}</span>.
+                  Сохраните токен доступа — он понадобится для управления салоном <span className="font-medium text-[#3d3733]">{created.name}</span>.
                 </p>
               </div>
 
               <div className="space-y-3">
                 <div className="rounded-lg border border-[#e8e2dc] bg-[#faf8f6] p-3">
                   <div className="mb-1 flex items-center justify-between">
-                    <span className="text-xs font-medium uppercase tracking-wide text-[#8a827c]">Access token</span>
+                    <span className="text-xs font-medium uppercase tracking-wide text-[#8a827c]">Токен доступа</span>
                     <button
                       onClick={() => copy(created.token, "token")}
                       className="inline-flex items-center gap-1 text-xs text-[#6b625c] hover:text-[#1f1a17]"
                     >
                       {copied === "token" ? <Check size={13} /> : <Copy size={13} />}
-                      {copied === "token" ? "Copied" : "Copy"}
+                      {copied === "token" ? "Скопировано" : "Копировать"}
                     </button>
                   </div>
                   <code className="block break-all text-sm text-[#1f1a17]">{created.token}</code>
@@ -183,13 +161,13 @@ export default function Home() {
 
                 <div className="rounded-lg border border-[#e8e2dc] bg-[#faf8f6] p-3">
                   <div className="mb-1 flex items-center justify-between">
-                    <span className="text-xs font-medium uppercase tracking-wide text-[#8a827c]">Customer booking link</span>
+                    <span className="text-xs font-medium uppercase tracking-wide text-[#8a827c]">Ссылка для записи клиентов</span>
                     <button
                       onClick={() => copy(bookingUrl, "link")}
                       className="inline-flex items-center gap-1 text-xs text-[#6b625c] hover:text-[#1f1a17]"
                     >
                       {copied === "link" ? <Check size={13} /> : <Copy size={13} />}
-                      {copied === "link" ? "Copied" : "Copy"}
+                      {copied === "link" ? "Скопировано" : "Копировать"}
                     </button>
                   </div>
                   <code className="block break-all text-sm text-[#1f1a17]">{bookingUrl}</code>
@@ -200,7 +178,7 @@ export default function Home() {
                 onClick={() => router.push("/dashboard")}
                 className="w-full h-10 bg-[#1f1a17] text-white hover:bg-[#3a3330] rounded-lg"
               >
-                Go to dashboard <ArrowRight size={16} className="ml-1" />
+                Перейти в панель управления <ArrowRight size={16} className="ml-1" />
               </Button>
             </div>
           )}
@@ -208,7 +186,7 @@ export default function Home() {
       </main>
 
       <footer className="border-t py-6 text-center text-xs text-[#8a827c]">
-        BeautyBook — a simple booking prototype for beauty shops and their customers.
+        VAS — простой сервис онлайн-записи для салонов красоты и их клиентов.
       </footer>
     </div>
   );

@@ -4,7 +4,7 @@ import { getShopFromRequest } from "@/lib/auth";
 
 export async function GET(request: NextRequest) {
   const shop = getShopFromRequest(request);
-  if (!shop) return Response.json({ error: "Unauthorized" }, { status: 401 });
+  if (!shop) return Response.json({ error: "Не авторизован" }, { status: 401 });
   const db = getDb();
   const masters = db
     .prepare("SELECT id, name, phone FROM masters WHERE shop_id = ? ORDER BY id DESC")

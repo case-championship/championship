@@ -11,27 +11,27 @@ export async function POST(request: NextRequest) {
   const customerPhone = String(body.customer_phone || "").trim();
 
   if (!slug || !masterId || !serviceId || !datetime || !customerName || !customerPhone) {
-    return Response.json({ error: "Missing required fields" }, { status: 400 });
+    return Response.json({ error: "Заполните все обязательные поля" }, { status: 400 });
   }
   const dt = new Date(datetime);
   if (Number.isNaN(dt.getTime())) {
-    return Response.json({ error: "Invalid datetime" }, { status: 400 });
+    return Response.json({ error: "Некорректная дата и время" }, { status: 400 });
   }
 
   const db = getDb();
   const shop = db.prepare("SELECT id FROM shops WHERE slug = ?").get(slug) as { id: number } | undefined;
-  if (!shop) return Response.json({ error: "Shop not found" }, { status: 404 });
+  if (!shop) return Response.json({ error: "Салон не найден" }, { status: 404 });
 
   const master = db.prepare("SELECT id FROM masters WHERE id = ? AND shop_id = ?").get(masterId, shop.id);
   const service = db
     .prepare("SELECT id, duration_minutes FROM services WHERE id = ? AND shop_id = ?")
     .get(serviceId, shop.id) as { id: number; duration_minutes: number } | undefined;
-  if (!master || !service) return Response.json({ error: "Master or service not found" }, { status: 404 });
+  if (!master || !service) return Response.json({ error: "Мастер или услуга не найдены" }, { status: 404 });
 
   const link = db
     .prepare("SELECT 1 as ok FROM master_services WHERE master_id = ? AND service_id = ?")
     .get(masterId, serviceId);
-  if (!link) return Response.json({ error: "Selected master does not provide this service" }, { status: 400 });
+  if (!link) return Response.json({ error: "Выбранный мастер не оказывает эту услугу" }, { status: 400 });
 
   // conflict check: overlap for same master
   const start = dt;
@@ -48,7 +48,7 @@ export async function POST(request: NextRequest) {
     const oEnd = new Date(oStart.getTime() + o.duration_minutes * 60 * 1000);
     return start < oEnd && end > oStart;
   });
-  if (conflict) return Response.json({ error: "This time slot is already booked for the selected master" }, { status: 409 });
+  if (conflict) return Response.json({ error: "Это время уже занято у выбранного мастера" }, { status: 409 });
 
   // upsert customer by phone
   let customer = db

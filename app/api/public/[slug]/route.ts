@@ -9,7 +9,7 @@ export async function GET(
   const shop = db
     .prepare("SELECT id, name, slug FROM shops WHERE slug = ?")
     .get(slug) as { id: number; name: string; slug: string } | undefined;
-  if (!shop) return Response.json({ error: "Shop not found" }, { status: 404 });
+  if (!shop) return Response.json({ error: "Салон не найден" }, { status: 404 });
 
   const masters = db
     .prepare("SELECT id, name, phone FROM masters WHERE shop_id = ? ORDER BY name")
