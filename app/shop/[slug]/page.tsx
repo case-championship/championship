@@ -31,6 +31,16 @@ function BookingPageContent() {
   const [submitError, setSubmitError] = useState("");
   const [success, setSuccess] = useState<{ when: string; services: string[]; master: string; totalPrice: number; totalDuration: number } | null>(null);
 
+  type DayAvailability = { date: string; status: "available" | "soldout"; slots: { time: string; available: boolean }[] };
+  const [availability, setAvailability] = useState<DayAvailability[]>([]);
+  const [availabilityLoading, setAvailabilityLoading] = useState(false);
+  const [availabilityError, setAvailabilityError] = useState("");
+  const [calendarFrom, setCalendarFrom] = useState(() => {
+    const d = new Date();
+    const pad = (n: number) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  });
+
   useEffect(() => {
     async function load() {
       setLoading(true);
@@ -66,14 +76,55 @@ function BookingPageContent() {
   const totalPrice = selectedServices.reduce((sum, s) => sum + s.price_cents, 0);
   const totalDuration = selectedServices.reduce((sum, s) => sum + s.duration_minutes, 0);
 
-  // default date = today
+  // Load availability when services/master/date window changes
   useEffect(() => {
-    if (!date) {
-      const d = new Date();
-      const pad = (n: number) => String(n).padStart(2, "0");
-      setDate(`${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`);
+    if (serviceIds.length === 0) {
+      setAvailability([]);
+      setAvailabilityError("");
+      return;
     }
-  }, [date]);
+    let ignore = false;
+    async function loadAvailability() {
+      setAvailabilityLoading(true);
+      setAvailabilityError("");
+      try {
+        const qs = new URLSearchParams({
+          service_ids: serviceIds.join(","),
+          from: calendarFrom,
+          days: "14",
+        });
+        if (masterId) qs.set("master_id", String(masterId)); // optional future use
+        const res = await fetch(`/api/public/${slug}/availability?${qs.toString()}`, { cache: "no-store" });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Не удалось загрузить доступное время");
+        if (!ignore) {
+          setAvailability(data.days || []);
+          // keep selected date if still present, else pick first available day
+          const days: DayAvailability[] = data.days || [];
+          const current = days.find((d) => d.date === date);
+          if (!current || current.status === "soldout") {
+            const firstAvailable = days.find((d) => d.status === "available");
+            const nextDate = firstAvailable?.date || days[0]?.date || "";
+            setDate(nextDate);
+            setTime("");
+          } else {
+            // if selected time no longer available
+            const slot = current.slots.find((s) => s.time === time);
+            if (time && (!slot || !slot.available)) setTime("");
+          }
+        }
+      } catch (err: unknown) {
+        if (!ignore) {
+          setAvailabilityError(err instanceof Error ? err.message : "Не удалось загрузить доступное время");
+          setAvailability([]);
+        }
+      } finally {
+        if (!ignore) setAvailabilityLoading(false);
+      }
+    }
+    loadAvailability();
+    return () => { ignore = true; };
+  }, [serviceIds, masterId, calendarFrom, slug]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // reset master if it no longer fits; auto-select if only one option
   useEffect(() => {
@@ -309,27 +360,132 @@ function BookingPageContent() {
                 <span className="mr-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#1f1a17] text-xs text-white">3</span>
                 Выберите дату и время
               </h2>
-              <div className="grid gap-3 sm:grid-cols-2 max-w-md">
-                <label className="block">
-                  <span className="mb-1.5 flex items-center gap-1.5 text-xs text-[#6b625c]"><Calendar size={13} /> Дата</span>
-                  <input
-                    type="date"
-                    value={date}
-                    min={new Date().toISOString().slice(0, 10)}
-                    onChange={(e) => setDate(e.target.value)}
-                    className="w-full rounded-lg border border-[#ddd6cf] bg-white px-3 py-2.5 text-sm text-[#1f1a17] outline-none focus:border-[#a39b94] focus:ring-2 focus:ring-[#e8e2dc]"
-                  />
-                </label>
-                <label className="block">
-                  <span className="mb-1.5 flex items-center gap-1.5 text-xs text-[#6b625c]"><Clock size={13} /> Время</span>
-                  <input
-                    type="time"
-                    value={time}
-                    onChange={(e) => setTime(e.target.value)}
-                    className="w-full rounded-lg border border-[#ddd6cf] bg-white px-3 py-2.5 text-sm text-[#1f1a17] outline-none focus:border-[#a39b94] focus:ring-2 focus:ring-[#e8e2dc]"
-                  />
-                </label>
-              </div>
+
+              {serviceIds.length === 0 ? (
+                <p className="text-sm text-[#8a827c]">Сначала выберите услуги, чтобы увидеть доступные дни и время.</p>
+              ) : (
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="text-xs text-[#8a827c]">Шаг времени — 30 минут. Недоступные слоты уже заняты.</p>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const d = new Date(`${calendarFrom}T00:00:00`);
+                          d.setDate(d.getDate() - 14);
+                          const today = new Date(); today.setHours(0,0,0,0);
+                          if (d < today) {
+                            const pad = (n:number)=>String(n).padStart(2,"0");
+                            setCalendarFrom(`${today.getFullYear()}-${pad(today.getMonth()+1)}-${pad(today.getDate())}`);
+                          } else {
+                            const pad = (n:number)=>String(n).padStart(2,"0");
+                            setCalendarFrom(`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`);
+                          }
+                        }}
+                        className="rounded-md border border-[#ddd6cf] px-2.5 py-1.5 text-xs text-[#3d3733] hover:bg-[#faf8f6]"
+                      >
+                        ← Раньше
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const d = new Date(`${calendarFrom}T00:00:00`);
+                          d.setDate(d.getDate() + 14);
+                          const pad = (n:number)=>String(n).padStart(2,"0");
+                          setCalendarFrom(`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`);
+                        }}
+                        className="rounded-md border border-[#ddd6cf] px-2.5 py-1.5 text-xs text-[#3d3733] hover:bg-[#faf8f6]"
+                      >
+                        Позже →
+                      </button>
+                    </div>
+                  </div>
+
+                  {availabilityError && (
+                    <div className="rounded-lg border border-[#f2d6d3] bg-[#fff7f6] px-3 py-2 text-sm text-[#c44b3f]">{availabilityError}</div>
+                  )}
+
+                  <div>
+                    <div className="mb-2 flex items-center gap-1.5 text-xs text-[#6b625c]"><Calendar size={13} /> Дата</div>
+                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+                      {(availabilityLoading ? Array.from({length: 14}).map((_,i)=>({date:`loading-${i}`,status:"soldout" as const,slots:[]})) : availability).map((d) => {
+                        if (d.date.startsWith("loading-")) {
+                          return <div key={d.date} className="h-[74px] animate-pulse rounded-xl border border-[#ece7e2] bg-[#f6f3f0]" />;
+                        }
+                        const selected = date === d.date;
+                        const soldout = d.status === "soldout";
+                        const dt = new Date(`${d.date}T00:00:00`);
+                        const dayName = dt.toLocaleDateString("ru-RU", { weekday: "short" });
+                        const dayNum = dt.toLocaleDateString("ru-RU", { day: "numeric", month: "short" });
+                        return (
+                          <button
+                            key={d.date}
+                            type="button"
+                            disabled={soldout}
+                            onClick={() => { setDate(d.date); setTime(""); }}
+                            className={`rounded-xl border px-2 py-3 text-left transition-all ${
+                              selected
+                                ? "border-[#1f1a17] bg-white ring-1 ring-[#1f1a17]"
+                                : soldout
+                                ? "border-[#eee8e3] bg-[#f7f4f1] text-[#a8a19a] cursor-not-allowed"
+                                : "border-[#e8e2dc] bg-white hover:border-[#cfc6be]"
+                            }`}
+                          >
+                            <div className="text-[11px] uppercase tracking-wide text-[#8a827c]">{dayName}</div>
+                            <div className={`mt-1 text-sm font-medium ${soldout ? "text-[#a8a19a]" : "text-[#1f1a17]"}`}>{dayNum}</div>
+                            <div className={`mt-2 text-[11px] ${soldout ? "text-[#b0a8a1]" : "text-[#2f7a45]"}`}>
+                              {soldout ? "Нет мест" : "Есть места"}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="mb-2 flex items-center gap-1.5 text-xs text-[#6b625c]"><Clock size={13} /> Время</div>
+                    {!date ? (
+                      <p className="text-sm text-[#8a827c]">Выберите дату.</p>
+                    ) : (
+                      (() => {
+                        const day = availability.find((d) => d.date === date);
+                        const slots = day?.slots || [];
+                        if (availabilityLoading) return <p className="text-sm text-[#8a827c]">Загружаем свободное время...</p>;
+                        if (!day) return <p className="text-sm text-[#8a827c]">Нет данных по выбранному дню.</p>;
+                        return (
+                          <div className="grid grid-cols-4 gap-2 sm:grid-cols-6 md:grid-cols-8">
+                            {slots.map((s) => {
+                              const selected = time === s.time;
+                              return (
+                                <button
+                                  key={s.time}
+                                  type="button"
+                                  disabled={!s.available}
+                                  onClick={() => setTime(s.time)}
+                                  className={`rounded-lg border px-2 py-2 text-sm transition-all ${
+                                    selected
+                                      ? "border-[#1f1a17] bg-[#1f1a17] text-white"
+                                      : s.available
+                                      ? "border-[#ddd6cf] bg-white text-[#1f1a17] hover:border-[#a39b94]"
+                                      : "border-[#ece7e2] bg-[#f7f4f1] text-[#b5ada6] cursor-not-allowed line-through"
+                                  }`}
+                                  title={s.available ? "Свободно" : "Занято"}
+                                >
+                                  {s.time}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        );
+                      })()
+                    )}
+                    <div className="mt-3 flex flex-wrap gap-3 text-[11px] text-[#8a827c]">
+                      <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-[#2f7a45]"></span>доступно</span>
+                      <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-[#d8d1ca]"></span>занято/недоступно</span>
+                    </div>
+                  </div>
+                </div>
+              )}
             </section>
           </div>
 
@@ -386,18 +542,19 @@ function BookingPageContent() {
                 </div>
               )}
 
+              <p className="mt-3 text-center text-[11px] text-[#8a827c]">Оплата сейчас не требуется. Оплатите в салоне.</p>
               <Button
                 type="submit"
                 disabled={submitting}
-                className="mt-5 w-full h-10 bg-[#1f1a17] text-white hover:bg-[#3a3330] rounded-lg"
+                className="mt-1 w-full h-10 bg-[#1f1a17] text-white hover:bg-[#3a3330] rounded-lg"
               >
                 {submitting ? "Оформляем запись..." : "Подтвердить запись"}
               </Button>
-              <p className="mt-3 text-center text-[11px] text-[#8a827c]">Оплата сейчас не требуется. Оплатите в салоне.</p>
+
+              <Link className="relative" href={`/shop/${slug}/orders`}>
+                <Button className="mt-3 w-full h-10" variant="outline">Посмотреть мои записи</Button>
+              </Link>
             </form>
-            <Link href={`/shop/${slug}/orders`}>
-              <Button className="w-full h-10" variant="outline">Посмотреть мои записи</Button>
-            </Link>
           </div>
         </div>
       </main>
