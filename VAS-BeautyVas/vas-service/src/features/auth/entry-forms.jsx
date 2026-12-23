@@ -1,22 +1,24 @@
 const registrationConsentVersion='personal-data-2026-12-23-v1'
-// A pending challenge is not a session. Only a verified response advances booking.
-function Auth({mode,set,close,done,after}){
+// A pending activation is not a session. Only server-confirmed login advances booking.
+function Auth({mode,set,close,done,after,onPending,recovery}){
   const [error,warn]=useState(''),[busy,wait]=useState(false),[challenge,setChallenge]=useState(null)
-  const [code,setCode]=useState(''),[resendAt,setResendAt]=useState(0),[remaining,setRemaining]=useState(0),[notice,say]=useState('')
-  const login=mode!=='register',pending=useRef(false),codeField=useRef(null),hintId=React.useId()
+  const [resendAt,setResendAt]=useState(0),[remaining,setRemaining]=useState(0),[notice,say]=useState('')
+  const login=mode!=='register',pending=useRef(false),mounted=useRef(true)
+  useEffect(()=>{mounted.current=true;return ()=>{mounted.current=false}},[])
   useEffect(()=>{
     if(!resendAt)return
     function tick(){const n=Math.max(0,Math.ceil((resendAt-Date.now())/1000));setRemaining(n);if(!n)setResendAt(0)}
     tick();const timer=setInterval(tick,500);return ()=>clearInterval(timer)
   },[resendAt])
   function showChallenge(result,resend=false){
-    if(!result.challengeId||!result.email)throw Error('Не удалось начать подтверждение. Войдите ещё раз.')
+    const id=result.challengeId||challenge?.id,email=result.email||challenge?.email
+    if(!id||!email)throw Error('Не удалось начать подтверждение. Войдите ещё раз.')
     const seconds=Number.isFinite(result.resendAfterSeconds)?Math.max(0,Math.ceil(result.resendAfterSeconds)):60
-    setChallenge({email:result.email,id:result.challengeId});setCode('')
-    setRemaining(seconds);setResendAt(seconds?Date.now()+seconds*1000:0)
-    say(resend?'Новый код запрошен. Используйте код из последнего письма.':'')
+    setChallenge({email,id});setRemaining(seconds);setResendAt(seconds?Date.now()+seconds*1000:0)
+    if(!resend)onPending?.()
+    say(resend?'Новое письмо запрошено. Откройте ссылку из последнего письма.':'')
   }
-  function change(next){if(!pending.current){warn('');say('');setChallenge(null);setCode('');setResendAt(0);setRemaining(0);set(next)}}
+  function change(next){if(!pending.current){warn('');say('');setChallenge(null);setResendAt(0);setRemaining(0);set(next)}}
   async function submit(e){
     e.preventDefault();if(pending.current)return
     const fields=Object.fromEntries(new FormData(e.currentTarget))
@@ -28,43 +30,53 @@ function Auth({mode,set,close,done,after}){
     pending.current=true;wait(true);warn('')
     try{
       const data=await request(login?'login':'register',login?{email:fields.email,password:fields.password}:fields)
-      if(data.verificationRequired)showChallenge(data)
-      else done(data,after)
+      if(data.activationRequired)showChallenge(data)
+      else if(data.user)await done(data,after)
+      else throw Error('Не удалось войти. Попробуйте ещё раз.')
     }catch(ex){warn(ex.message)}
     finally{pending.current=false;wait(false)}
   }
-  async function verify(e){
-    e.preventDefault();if(pending.current||!challenge||!/^\d{6}$/.test(code))return
-    pending.current=true;wait(true);warn('');say('')
-    try{done(await request('verifyEmail',{challengeId:challenge.id,code}),after)}
-    catch(ex){warn(ex.message);codeField.current?.select()}
-    finally{pending.current=false;wait(false)}
+  async function checkSession(manual=false){
+    if(pending.current||!challenge)return
+    pending.current=true
+    if(manual){wait(true);warn('');say('')}
+    try{
+      const current=await request('state')
+      if(!mounted.current)return
+      if(current.user?.email?.toLowerCase()===challenge.email.toLowerCase())await done(current,after)
+      else if(manual)say('Подтверждённый вход пока не найден. Если вы открыли ссылку на другом устройстве, войдите здесь по паролю.')
+    }catch(ex){if(manual&&mounted.current)warn(ex.message)}
+    finally{pending.current=false;if(manual&&mounted.current)wait(false)}
   }
+  useEffect(()=>{
+    if(!challenge)return
+    const check=()=>{if(document.visibilityState!=='hidden')checkSession(false)}
+    window.addEventListener('focus',check);document.addEventListener('visibilitychange',check)
+    return ()=>{window.removeEventListener('focus',check);document.removeEventListener('visibilitychange',check)}
+  },[challenge])
   async function resend(){
     if(pending.current||!challenge||remaining)return
     pending.current=true;wait(true);warn('');say('')
-    try{showChallenge(await request('resendVerification',{challengeId:challenge.id}),true);codeField.current?.focus()}
+    try{showChallenge(await request('resendActivation',{challengeId:challenge.id}),true)}
     catch(ex){warn(ex.message)}
     finally{pending.current=false;wait(false)}
   }
-  if(challenge)return <Modal title="Подтвердите почту" close={()=>!pending.current&&close()}>
+  if(challenge)return <Modal title="Проверьте почту" close={()=>!pending.current&&close()}>
     <section className="vas-email-verify" aria-label="Подтверждение электронной почты">
-      <p className="vas-email-intro">Введите шестизначный код из письма на <strong className="vas-email-address">{challenge.email}</strong>.</p>
-      <form className="form vas-email-form" onSubmit={verify} aria-busy={busy}>
-        <label>Код из письма<input className="vas-email-code" type="text" name="code" autoFocus ref={codeField} inputMode="numeric"
-          autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required readOnly={busy} value={code}
-          aria-describedby={hintId} onChange={e=>setCode(e.target.value.replace(/\D/g,'').slice(0,6))}
-          onPaste={e=>{const digits=e.clipboardData.getData('text').replace(/\D/g,'');if(digits.length===6){e.preventDefault();setCode(digits)}}}/></label>
-        <p id={hintId} className="vas-email-hint">Письма нет? Проверьте папку «Спам».{after?' Выбранные услуги и время сохранятся, пока вы в этой форме.':''}</p>
+      <p className="vas-email-intro">Ссылка для подтверждения отправлена на <strong className="vas-email-address">{challenge.email}</strong></p>
+      <div className="form vas-email-form" aria-busy={busy}>
+        <p>Откройте письмо от VAS и нажмите «Подтвердить почту». Вы вернётесь к записи в салон.</p>
+        <p className="vas-email-hint">Письма нет? Проверьте папку «Спам» или запросите новую ссылку. После активации вы также можете войти по паролю.</p>
         {notice&&<p className="vas-email-status" role="status">{notice}</p>}
         {error&&<div role="alert">{error}</div>}
-        <button type="submit" className="primary" disabled={busy||code.length!==6}>{busy?'Подождите…':'Подтвердить почту'}</button>
-      </form>
-      <div className="vas-email-actions"><button type="button" className="link" disabled={busy||remaining>0} onClick={resend}>{remaining?'Новый код через '+remaining+' с':'Отправить новый код'}</button>
-        <button type="button" className="link" disabled={busy} onClick={()=>change('login')}>Вернуться ко входу</button></div>
+        <button type="button" className="primary" disabled={busy} onClick={()=>checkSession(true)}>{busy?'Подождите…':'Я подтвердил почту'}</button>
+      </div>
+      <div className="vas-email-actions"><button type="button" className="link" disabled={busy||remaining>0} onClick={resend}>{remaining?'Повторная отправка через '+remaining+' с':'Отправить ссылку ещё раз'}</button>
+        <button type="button" className="link" disabled={busy} onClick={()=>change('login')}>Войти по паролю</button></div>
     </section>
   </Modal>
   return <Modal title={login?'Вход':'Регистрация'} close={()=>!pending.current&&close()}>
+    {recovery&&<p className="notice" role="status">{recovery}</p>}
     {after&&<p>Войдите или создайте аккаунт, чтобы подтвердить запись. Ваш выбор сохранится.</p>}
     <form className="form" key={mode} onSubmit={submit}>
       {!login&&<label>Имя и фамилия<input name="name" required minLength="2" maxLength="60" autoComplete="name"/></label>}
@@ -82,7 +94,7 @@ function Auth({mode,set,close,done,after}){
   </Modal>
 }
 function BookingEmailReceipt({queued}){
-  return queued===true?<p className="vas-email-receipt" role="status"><span>Письмо с датой и временем визита в очереди на отправку.</span></p>:queued===false?<p className="vas-email-receipt" role="status"><span>Почтовое уведомление недоступно. Запись сохранена в сервисе.</span></p>:null
+  return queued===true?<p className="vas-email-receipt" role="status"><span>Карточка записи с услугами, датой и временем в очереди на отправку по почте.</span></p>:queued===false?<p className="vas-email-receipt" role="status"><span>Почтовое уведомление недоступно. Запись сохранена в сервисе.</span></p>:null
 }
 function AdminPortal({data,done}){
   const [setup,setSetup]=useState(false),[busy,wait]=useState(false),[error,warn]=useState('')

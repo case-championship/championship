@@ -30,12 +30,14 @@ import {
 import { masterPortfolio, changePortfolio, reviewComment } from './portfolio.mjs';
 import { checkEnvelope, checkActionBody, publicError, portfolioBodyLimit } from './protocol.mjs';
 import {
-  beginRegistration,
+  beginActivation,
+  consumeActivation,
+  duplicateRegistration,
+  invalidLink,
   pendingLogin,
-  resendCode,
-  consumeCode,
+  resendActivation,
   requireMail,
-} from '../email/verification.mjs';
+} from '../email/activation.mjs';
 import { visitNotice } from '../email/visit-notice.mjs';
 import { isMailAddress } from '../email/mailer.mjs';
 const uid = () => crypto.randomUUID();
@@ -472,7 +474,9 @@ async function run(state, b, sid, scope, connection) {
   const session = state.sessions.find(
     (s) => s.id === sid && s.expires > now && s.owner === scope.owner,
   );
-  const u = state.users.find((x) => x.id === session?.userId && accountEnabled(state, x));
+  const u = state.users.find(
+    (x) => x.id === session?.userId && x.isActivated !== false && accountEnabled(state, x),
+  );
   const { action, id } = b;
   const role = (...rs) => ensure(u && rs.includes(u.role), 'Недостаточно прав', u ? 403 : 401);
   const out = (user = u) =>
@@ -554,38 +558,16 @@ async function run(state, b, sid, scope, connection) {
     });
     return { data: out(user), cookie };
   };
-  if (action === 'resendVerification') {
+  if (action === 'resendActivation') {
     requireMail(scope);
-    return resendCode(connection, b, now);
+    return resendActivation(connection, state, b.challengeId, now);
   }
-  if (action === 'verifyEmail') {
-    const verified = await consumeCode(connection, b, now);
-    if (!verified.record) return verified;
-    const row = verified.record;
-    // Names and password hash come only from the same registration as the proof, not from verifyEmail.
-    if (state.users.some((x) => x.email === row.email) || row.consent_version !== CONSENT_VERSION)
-      return {
-        error: 'Регистрация уже недоступна. Войдите в аккаунт или начните регистрацию заново.',
-        status: 409,
-      };
-    const user = {
-      id: await state.nextId('c'),
-      role: 'client',
-      active: true,
-      salon: null,
-      name: row.name,
-      phone: row.phone,
-      email: row.email,
-      hash: row.password_hash,
-    };
-    state.users.push(user);
-    state.acceptedConsent = {
-      client: user.id,
-      version: row.consent_version,
-      at: row.registered_at,
-    };
-    state.verifiedEmail = { client: user.id, email: row.email };
-    return establishSession(user);
+  if (action === 'activateEmail') {
+    const activated = await consumeActivation(connection, state, b.token, u);
+    if (!activated) return invalidLink();
+    const result = await establishSession(activated.user);
+    result.data.activationBranch = activated.branch;
+    return result;
   }
   if (['login', 'register', 'setup'].includes(action)) {
     const email = text(b.email, 160).toLowerCase();
@@ -618,12 +600,21 @@ async function run(state, b, sid, scope, connection) {
       );
       if (shared) shared.count++;
       else state.limits.push({ id: key, count: 1, expires: now + 600000 });
-      return beginRegistration(
-        connection,
-        { email, name, phone, passwordHash: hash, consentVersion: CONSENT_VERSION },
-        state.users.some((x) => x.email === email),
-        now,
-      );
+      if (state.users.some((x) => x.email === email)) return duplicateRegistration(email);
+      const client = {
+        id: await state.nextId('c'),
+        role: 'client',
+        active: true,
+        isActivated: false,
+        salon: null,
+        name,
+        phone,
+        email,
+        hash,
+      };
+      state.users.push(client);
+      state.acceptedConsent = { client: client.id, version: CONSENT_VERSION, at: new Date(now) };
+      return beginActivation(connection, state, client, b.slug, now);
     }
     if (action === 'login') {
       const candidates = state.users.filter((x) => x.email === email && accountEnabled(state, x));
@@ -633,10 +624,6 @@ async function run(state, b, sid, scope, connection) {
       for (const candidate of candidates)
         if (await matches(b.password, candidate.hash)) verified.push(candidate);
       if (verified.length !== 1) {
-        if (!verified.length && !candidates.length && b.expectedRole === undefined) {
-          const pending = await pendingLogin(connection, email, now);
-          if (pending && (await matches(b.password, pending.hash))) return pending.result;
-        }
         if (limit) limit.count++;
         else state.limits.push({ id: limiter, count: 1, expires: now + 600000 });
         return { error: 'Неверная почта или пароль', status: 401 };
@@ -653,6 +640,10 @@ async function run(state, b, sid, scope, connection) {
           'Эта учётная запись не подходит для выбранной роли. Используйте общую форму входа.',
           403,
         );
+      }
+      if (user.role === 'client' && user.isActivated === false) {
+        state.limits = state.limits.filter((x) => x.id !== limiter);
+        return pendingLogin(connection, user, now);
       }
     } else {
       ensure(
@@ -951,6 +942,8 @@ async function run(state, b, sid, scope, connection) {
       'Пользователь не найден',
     );
     const data = await account(b, state, old, b.role);
+    // Accounts provisioned by an administrator retain their existing login semantics.
+    if (!old && b.role === 'client') data.isActivated = true;
     data.active = b.active !== false;
     if (!old || b.password) data.hash = await passwordHash(b.password);
     save(state.users, data);
@@ -1156,7 +1149,7 @@ const readOnlyActions = new Set([
   'groupSlots',
   'masterPortfolio',
 ]);
-const notifyAfterCommit = new Set(['register', 'resendVerification', 'book', 'groupBook']);
+const notifyAfterCommit = new Set(['register', 'resendActivation', 'book', 'groupBook']);
 
 /** A single business transaction, independent of the HTTP transport. */
 export async function dispatchAction(db, body, { cookie, local = false, ownerHeader, clientIp }) {

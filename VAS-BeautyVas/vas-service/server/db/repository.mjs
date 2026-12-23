@@ -163,6 +163,7 @@ export async function readState(c) {
     email: (r.email || '').trim().toLowerCase(),
     phone: r.phone || '',
     hash: r.password_hash,
+    ...(r.kind === 'client' ? { isActivated: r.is_activated !== false } : {}),
     active: r.active !== false && r.kind !== 'unknown' && !r.dep_owner,
     ...(r.dep_owner
       ? { dependent: true, ownerId: 'c-' + r.dep_owner, depSlot: r.dep_slot, depKind: r.dep_kind }
@@ -505,6 +506,8 @@ async function saveAccounts(c, before, state) {
             : 'INSERT INTO public.clients(id,first_name,last_name,phone,email,password_hash) VALUES($1,$2,$3,$4,$5,$6)',
           params,
         );
+        if (!old && u.isActivated === true)
+          await c.query('UPDATE public.clients SET is_activated=true WHERE id=$1', [id]);
       } else {
         params.push(
           u.role === 'admin' ? 1 : 2,
@@ -540,6 +543,16 @@ async function saveAccounts(c, before, state) {
           u.masterId ? num(u.masterId) : null,
         ],
       );
+  }
+  if (state.newActivation) {
+    const a = state.newActivation;
+    await c.query(
+      `UPDATE public.clients SET activation_token_hash=$2,activation_expires_at=$3,
+         activation_challenge_id=$4,activation_email=$5,activation_branch_slug=$6,
+         activation_last_sent_at=$7,activation_window_start=$7,activation_send_count=1
+       WHERE id=$1 AND NOT is_activated`,
+      [num(a.client), a.hash, a.expiresAt, a.challengeId, a.email, a.branch, a.sentAt],
+    );
   }
   if (state.acceptedConsent) {
     const { client, version, at } = state.acceptedConsent;

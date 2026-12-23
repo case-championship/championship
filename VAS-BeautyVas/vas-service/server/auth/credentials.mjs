@@ -33,6 +33,7 @@ export const publicUser = (u) =>
         phone: u.phone,
         salon: u.salon,
         active: u.active,
+        ...(u.role === 'client' ? { isActivated: u.isActivated !== false } : {}),
       }
     : null;
 export const sessionCookie = (value, https) =>

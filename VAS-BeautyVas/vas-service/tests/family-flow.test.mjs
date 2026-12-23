@@ -152,7 +152,7 @@ test('Одна почта, разные сеансы: два независим�
  const db=await fresh(t),p=await catalog(db),c=creds(),first=visitor(db),second=visitor(db),other=await client(db)
  const owner=await first('register',{...c,...accepted})
  const duplicate=await visitor(db)('register',{...c,email:c.email.toUpperCase(),...accepted})
- assert.equal(duplicate.verificationRequired,true);assert.equal(duplicate.user,undefined)
+ assert.equal(duplicate.activationRequired,true);assert.equal(duplicate.user,undefined)
  assert.equal((await second('login',{...c,email:c.email.toUpperCase()})).user.id,owner.user.id)
  const choices=p.masters.slice(0,3).map(m=>({items:[item(p.s,m.id,m.rates[p.s])]}))
  const [day,options]=dates(await first('groupSlots',family(p.members.slice(0,3))))[0],start=options[0].start

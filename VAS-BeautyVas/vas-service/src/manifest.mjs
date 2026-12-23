@@ -5,6 +5,7 @@ export const jsxSections = [
   [
     'shared/runtime.jsx',
     'shared/components.jsx',
+    'features/booking/activation-draft.mjs',
     'features/auth/entry-forms.jsx',
     'shared/lists-and-details.jsx',
   ],

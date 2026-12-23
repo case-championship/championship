@@ -1,4 +1,4 @@
-// 50dd41ae2f4f22bc37cff69d69ee904b771d8dfbcbf44346efcfd2cc51d6d655
+// dff06ab51608e1451ed0031d5624da57f7f38d7a7a018ba373beb973ac01a674
 import React, { ReactDOM } from '/vendor/react.mjs';
 import { clock, prettyDate, cost, duration, sum, dayOf, addDays } from '/time.mjs';
 const { useState, useEffect, useRef } = React;
@@ -98,12 +98,68 @@ function Modal({ title, close, children, wide = false }) {
                 React.createElement(Tool, { name: "close", label: "\u0417\u0430\u043A\u0440\u044B\u0442\u044C", onClick: close })),
             children));
 }
+// Device-local, short-lived selection only. No account data, link, credentials or quoted prices.
+const draftTtl = 30 * 60 * 1000;
+const draftId = value => typeof value === 'string' && /^[a-zA-Z0-9_-]{1,100}$/.test(value);
+const draftKey = branch => 'vas.booking.activation.v1:' + branch;
+function selection(input) {
+    if (!input || !['solo', 'family', 'child'].includes(input.mode))
+        return null;
+    const solo = input.mode === 'solo';
+    const lines = input.members;
+    if (!Array.isArray(lines) || lines.length < (solo ? 1 : 2) || lines.length > (solo ? 30 : 5))
+        return null;
+    const members = [];
+    for (const row of lines) {
+        if (!row || !(draftId(row.service) || (!solo && row.service === '')))
+            return null;
+        if (!draftId(row.master) && (solo || row.master != null))
+            return null;
+        members.push({ service: row.service, master: row.master || null });
+    }
+    return {
+        mode: input.mode, members, together: input.mode === 'child' || input.together === true,
+        step: Number.isInteger(input.step) ? Math.min(solo ? 3 : 2, Math.max(1, input.step)) : 1,
+        day: typeof input.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(input.day) ? input.day : '',
+        start: Number.isInteger(input.start) && input.start >= 0 && input.start < 1440 ? input.start : null
+    };
+}
+export function saveActivationDraft(branch, input) {
+    if (!draftId(branch))
+        return;
+    try {
+        const draft = selection(input);
+        if (!draft) {
+            localStorage.removeItem(draftKey(branch));
+            return;
+        }
+        localStorage.setItem(draftKey(branch), JSON.stringify({ until: Date.now() + draftTtl, draft }));
+    }
+    catch { /* Booking stays usable with browser storage disabled. */ }
+}
+export function popActivationDraft(branch) {
+    if (!draftId(branch))
+        return null;
+    try {
+        const key = draftKey(branch), value = localStorage.getItem(key);
+        if (!value)
+            return null;
+        localStorage.removeItem(key);
+        const { until, draft } = JSON.parse(value);
+        const now = Date.now();
+        return Number.isFinite(until) && until > now && until <= now + draftTtl ? selection(draft) : null;
+    }
+    catch {
+        return null;
+    }
+}
 const registrationConsentVersion = 'personal-data-2026-12-23-v1';
-// A pending challenge is not a session. Only a verified response advances booking.
-function Auth({ mode, set, close, done, after }) {
+// A pending activation is not a session. Only server-confirmed login advances booking.
+function Auth({ mode, set, close, done, after, onPending, recovery }) {
     const [error, warn] = useState(''), [busy, wait] = useState(false), [challenge, setChallenge] = useState(null);
-    const [code, setCode] = useState(''), [resendAt, setResendAt] = useState(0), [remaining, setRemaining] = useState(0), [notice, say] = useState('');
-    const login = mode !== 'register', pending = useRef(false), codeField = useRef(null), hintId = React.useId();
+    const [resendAt, setResendAt] = useState(0), [remaining, setRemaining] = useState(0), [notice, say] = useState('');
+    const login = mode !== 'register', pending = useRef(false), mounted = useRef(true);
+    useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
     useEffect(() => {
         if (!resendAt)
             return;
@@ -114,20 +170,21 @@ function Auth({ mode, set, close, done, after }) {
         return () => clearInterval(timer);
     }, [resendAt]);
     function showChallenge(result, resend = false) {
-        if (!result.challengeId || !result.email)
+        const id = result.challengeId || challenge?.id, email = result.email || challenge?.email;
+        if (!id || !email)
             throw Error('Не удалось начать подтверждение. Войдите ещё раз.');
         const seconds = Number.isFinite(result.resendAfterSeconds) ? Math.max(0, Math.ceil(result.resendAfterSeconds)) : 60;
-        setChallenge({ email: result.email, id: result.challengeId });
-        setCode('');
+        setChallenge({ email, id });
         setRemaining(seconds);
         setResendAt(seconds ? Date.now() + seconds * 1000 : 0);
-        say(resend ? 'Новый код запрошен. Используйте код из последнего письма.' : '');
+        if (!resend)
+            onPending?.();
+        say(resend ? 'Новое письмо запрошено. Откройте ссылку из последнего письма.' : '');
     }
     function change(next) { if (!pending.current) {
         warn('');
         say('');
         setChallenge(null);
-        setCode('');
         setResendAt(0);
         setRemaining(0);
         set(next);
@@ -150,10 +207,12 @@ function Auth({ mode, set, close, done, after }) {
         warn('');
         try {
             const data = await request(login ? 'login' : 'register', login ? { email: fields.email, password: fields.password } : fields);
-            if (data.verificationRequired)
+            if (data.activationRequired)
                 showChallenge(data);
+            else if (data.user)
+                await done(data, after);
             else
-                done(data, after);
+                throw Error('Не удалось войти. Попробуйте ещё раз.');
         }
         catch (ex) {
             warn(ex.message);
@@ -163,26 +222,43 @@ function Auth({ mode, set, close, done, after }) {
             wait(false);
         }
     }
-    async function verify(e) {
-        e.preventDefault();
-        if (pending.current || !challenge || !/^\d{6}$/.test(code))
+    async function checkSession(manual = false) {
+        if (pending.current || !challenge)
             return;
         pending.current = true;
-        wait(true);
-        warn('');
-        say('');
+        if (manual) {
+            wait(true);
+            warn('');
+            say('');
+        }
         try {
-            done(await request('verifyEmail', { challengeId: challenge.id, code }), after);
+            const current = await request('state');
+            if (!mounted.current)
+                return;
+            if (current.user?.email?.toLowerCase() === challenge.email.toLowerCase())
+                await done(current, after);
+            else if (manual)
+                say('Подтверждённый вход пока не найден. Если вы открыли ссылку на другом устройстве, войдите здесь по паролю.');
         }
         catch (ex) {
-            warn(ex.message);
-            codeField.current?.select();
+            if (manual && mounted.current)
+                warn(ex.message);
         }
         finally {
             pending.current = false;
-            wait(false);
+            if (manual && mounted.current)
+                wait(false);
         }
     }
+    useEffect(() => {
+        if (!challenge)
+            return;
+        const check = () => { if (document.visibilityState !== 'hidden')
+            checkSession(false); };
+        window.addEventListener('focus', check);
+        document.addEventListener('visibilitychange', check);
+        return () => { window.removeEventListener('focus', check); document.removeEventListener('visibilitychange', check); };
+    }, [challenge]);
     async function resend() {
         if (pending.current || !challenge || remaining)
             return;
@@ -191,8 +267,7 @@ function Auth({ mode, set, close, done, after }) {
         warn('');
         say('');
         try {
-            showChallenge(await request('resendVerification', { challengeId: challenge.id }), true);
-            codeField.current?.focus();
+            showChallenge(await request('resendActivation', { challengeId: challenge.id }), true);
         }
         catch (ex) {
             warn(ex.message);
@@ -203,29 +278,22 @@ function Auth({ mode, set, close, done, after }) {
         }
     }
     if (challenge)
-        return React.createElement(Modal, { title: "\u041F\u043E\u0434\u0442\u0432\u0435\u0440\u0434\u0438\u0442\u0435 \u043F\u043E\u0447\u0442\u0443", close: () => !pending.current && close() },
+        return React.createElement(Modal, { title: "\u041F\u0440\u043E\u0432\u0435\u0440\u044C\u0442\u0435 \u043F\u043E\u0447\u0442\u0443", close: () => !pending.current && close() },
             React.createElement("section", { className: "vas-email-verify", "aria-label": "\u041F\u043E\u0434\u0442\u0432\u0435\u0440\u0436\u0434\u0435\u043D\u0438\u0435 \u044D\u043B\u0435\u043A\u0442\u0440\u043E\u043D\u043D\u043E\u0439 \u043F\u043E\u0447\u0442\u044B" },
                 React.createElement("p", { className: "vas-email-intro" },
-                    "\u0412\u0432\u0435\u0434\u0438\u0442\u0435 \u0448\u0435\u0441\u0442\u0438\u0437\u043D\u0430\u0447\u043D\u044B\u0439 \u043A\u043E\u0434 \u0438\u0437 \u043F\u0438\u0441\u044C\u043C\u0430 \u043D\u0430 ",
-                    React.createElement("strong", { className: "vas-email-address" }, challenge.email),
-                    "."),
-                React.createElement("form", { className: "form vas-email-form", onSubmit: verify, "aria-busy": busy },
-                    React.createElement("label", null,
-                        "\u041A\u043E\u0434 \u0438\u0437 \u043F\u0438\u0441\u044C\u043C\u0430",
-                        React.createElement("input", { className: "vas-email-code", type: "text", name: "code", autoFocus: true, ref: codeField, inputMode: "numeric", autoComplete: "one-time-code", pattern: "[0-9]{6}", maxLength: 6, required: true, readOnly: busy, value: code, "aria-describedby": hintId, onChange: e => setCode(e.target.value.replace(/\D/g, '').slice(0, 6)), onPaste: e => { const digits = e.clipboardData.getData('text').replace(/\D/g, ''); if (digits.length === 6) {
-                                e.preventDefault();
-                                setCode(digits);
-                            } } })),
-                    React.createElement("p", { id: hintId, className: "vas-email-hint" },
-                        "\u041F\u0438\u0441\u044C\u043C\u0430 \u043D\u0435\u0442? \u041F\u0440\u043E\u0432\u0435\u0440\u044C\u0442\u0435 \u043F\u0430\u043F\u043A\u0443 \u00AB\u0421\u043F\u0430\u043C\u00BB.",
-                        after ? ' Выбранные услуги и время сохранятся, пока вы в этой форме.' : ''),
+                    "\u0421\u0441\u044B\u043B\u043A\u0430 \u0434\u043B\u044F \u043F\u043E\u0434\u0442\u0432\u0435\u0440\u0436\u0434\u0435\u043D\u0438\u044F \u043E\u0442\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u0430 \u043D\u0430 ",
+                    React.createElement("strong", { className: "vas-email-address" }, challenge.email)),
+                React.createElement("div", { className: "form vas-email-form", "aria-busy": busy },
+                    React.createElement("p", null, "\u041E\u0442\u043A\u0440\u043E\u0439\u0442\u0435 \u043F\u0438\u0441\u044C\u043C\u043E \u043E\u0442 VAS \u0438 \u043D\u0430\u0436\u043C\u0438\u0442\u0435 \u00AB\u041F\u043E\u0434\u0442\u0432\u0435\u0440\u0434\u0438\u0442\u044C \u043F\u043E\u0447\u0442\u0443\u00BB. \u0412\u044B \u0432\u0435\u0440\u043D\u0451\u0442\u0435\u0441\u044C \u043A \u0437\u0430\u043F\u0438\u0441\u0438 \u0432 \u0441\u0430\u043B\u043E\u043D."),
+                    React.createElement("p", { className: "vas-email-hint" }, "\u041F\u0438\u0441\u044C\u043C\u0430 \u043D\u0435\u0442? \u041F\u0440\u043E\u0432\u0435\u0440\u044C\u0442\u0435 \u043F\u0430\u043F\u043A\u0443 \u00AB\u0421\u043F\u0430\u043C\u00BB \u0438\u043B\u0438 \u0437\u0430\u043F\u0440\u043E\u0441\u0438\u0442\u0435 \u043D\u043E\u0432\u0443\u044E \u0441\u0441\u044B\u043B\u043A\u0443. \u041F\u043E\u0441\u043B\u0435 \u0430\u043A\u0442\u0438\u0432\u0430\u0446\u0438\u0438 \u0432\u044B \u0442\u0430\u043A\u0436\u0435 \u043C\u043E\u0436\u0435\u0442\u0435 \u0432\u043E\u0439\u0442\u0438 \u043F\u043E \u043F\u0430\u0440\u043E\u043B\u044E."),
                     notice && React.createElement("p", { className: "vas-email-status", role: "status" }, notice),
                     error && React.createElement("div", { role: "alert" }, error),
-                    React.createElement("button", { type: "submit", className: "primary", disabled: busy || code.length !== 6 }, busy ? 'Подождите…' : 'Подтвердить почту')),
+                    React.createElement("button", { type: "button", className: "primary", disabled: busy, onClick: () => checkSession(true) }, busy ? 'Подождите…' : 'Я подтвердил почту')),
                 React.createElement("div", { className: "vas-email-actions" },
-                    React.createElement("button", { type: "button", className: "link", disabled: busy || remaining > 0, onClick: resend }, remaining ? 'Новый код через ' + remaining + ' с' : 'Отправить новый код'),
-                    React.createElement("button", { type: "button", className: "link", disabled: busy, onClick: () => change('login') }, "\u0412\u0435\u0440\u043D\u0443\u0442\u044C\u0441\u044F \u043A\u043E \u0432\u0445\u043E\u0434\u0443"))));
+                    React.createElement("button", { type: "button", className: "link", disabled: busy || remaining > 0, onClick: resend }, remaining ? 'Повторная отправка через ' + remaining + ' с' : 'Отправить ссылку ещё раз'),
+                    React.createElement("button", { type: "button", className: "link", disabled: busy, onClick: () => change('login') }, "\u0412\u043E\u0439\u0442\u0438 \u043F\u043E \u043F\u0430\u0440\u043E\u043B\u044E"))));
     return React.createElement(Modal, { title: login ? 'Вход' : 'Регистрация', close: () => !pending.current && close() },
+        recovery && React.createElement("p", { className: "notice", role: "status" }, recovery),
         after && React.createElement("p", null, "\u0412\u043E\u0439\u0434\u0438\u0442\u0435 \u0438\u043B\u0438 \u0441\u043E\u0437\u0434\u0430\u0439\u0442\u0435 \u0430\u043A\u043A\u0430\u0443\u043D\u0442, \u0447\u0442\u043E\u0431\u044B \u043F\u043E\u0434\u0442\u0432\u0435\u0440\u0434\u0438\u0442\u044C \u0437\u0430\u043F\u0438\u0441\u044C. \u0412\u0430\u0448 \u0432\u044B\u0431\u043E\u0440 \u0441\u043E\u0445\u0440\u0430\u043D\u0438\u0442\u0441\u044F."),
         React.createElement("form", { className: "form", key: mode, onSubmit: submit },
             !login && React.createElement("label", null,
@@ -249,7 +317,7 @@ function Auth({ mode, set, close, done, after }) {
 }
 function BookingEmailReceipt({ queued }) {
     return queued === true ? React.createElement("p", { className: "vas-email-receipt", role: "status" },
-        React.createElement("span", null, "\u041F\u0438\u0441\u044C\u043C\u043E \u0441 \u0434\u0430\u0442\u043E\u0439 \u0438 \u0432\u0440\u0435\u043C\u0435\u043D\u0435\u043C \u0432\u0438\u0437\u0438\u0442\u0430 \u0432 \u043E\u0447\u0435\u0440\u0435\u0434\u0438 \u043D\u0430 \u043E\u0442\u043F\u0440\u0430\u0432\u043A\u0443.")) : queued === false ? React.createElement("p", { className: "vas-email-receipt", role: "status" },
+        React.createElement("span", null, "\u041A\u0430\u0440\u0442\u043E\u0447\u043A\u0430 \u0437\u0430\u043F\u0438\u0441\u0438 \u0441 \u0443\u0441\u043B\u0443\u0433\u0430\u043C\u0438, \u0434\u0430\u0442\u043E\u0439 \u0438 \u0432\u0440\u0435\u043C\u0435\u043D\u0435\u043C \u0432 \u043E\u0447\u0435\u0440\u0435\u0434\u0438 \u043D\u0430 \u043E\u0442\u043F\u0440\u0430\u0432\u043A\u0443 \u043F\u043E \u043F\u043E\u0447\u0442\u0435.")) : queued === false ? React.createElement("p", { className: "vas-email-receipt", role: "status" },
         React.createElement("span", null, "\u041F\u043E\u0447\u0442\u043E\u0432\u043E\u0435 \u0443\u0432\u0435\u0434\u043E\u043C\u043B\u0435\u043D\u0438\u0435 \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u043D\u043E. \u0417\u0430\u043F\u0438\u0441\u044C \u0441\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u0430 \u0432 \u0441\u0435\u0440\u0432\u0438\u0441\u0435.")) : null;
 }
 function AdminPortal({ data, done }) {
@@ -1174,12 +1242,24 @@ function FamilySelect({ label, ariaLabel, value, options, onChange, disabled = f
                 option.detail && React.createElement("small", null, option.detail)),
             value === option.value && React.createElement(Icon, { name: "check", size: 16 })))));
 }
-function FamilyBooking({ mode, changeMode, data, refresh, history, back, existing }) {
+function FamilyBooking({ mode, changeMode, data, refresh, history, back, existing, draft, message }) {
     const child = mode === 'child', initialVisits = existing?.visits, editing = !!initialVisits;
     const salon = editing ? existing.catalog.salon : data.salon;
     const catalog = editing ? existing.catalog : data;
-    const [members, assign] = useState(() => editing ? initialVisits.map(v => ({ service: v.items[0].service, master: v.items[0].master })) : Array.from({ length: 2 }, blankMember));
-    const [together, parallel] = useState(editing ? initialVisits[0].group.together : true);
+    const initialDraft = !editing && draft?.mode === mode ? draft : null;
+    const [members, assign] = useState(() => {
+        if (editing)
+            return initialVisits.map(v => ({ service: v.items[0].service, master: v.items[0].master }));
+        if (!initialDraft)
+            return Array.from({ length: 2 }, blankMember);
+        return initialDraft.members.map((row, i) => {
+            const svc = byId(catalog.services, row.service);
+            if (!svc || (child && !!svc.childEligible !== (i > 0)) || !catalog.masters.some(m => m.rates[svc.id]))
+                return blankMember();
+            return { service: svc.id, master: byId(catalog.masters, row.master)?.rates[svc.id] ? row.master : null };
+        });
+    });
+    const [together, parallel] = useState(editing ? initialVisits[0].group.together : initialDraft?.together ?? true);
     const [stage, go] = useState(1), [result, store] = useState(null), [day, chooseDay] = useState(''), [start, chooseStart] = useState(null);
     const [auth, show] = useState(null), [after, setAfter] = useState(false), [busy, wait] = useState(false), [error, warn] = useState('');
     const [confirmed, finish] = useState([]), pending = useRef(false);
@@ -1193,13 +1273,49 @@ function FamilyBooking({ mode, changeMode, data, refresh, history, back, existin
     function pick(d, n) { chooseDay(d); chooseStart(n); }
     function setMember(i, patch) { warn(''); assign(list => list.map((m, j) => j === i ? { ...m, ...patch } : m)); }
     function resize(n) { warn(''); assign(list => Array.from({ length: n }, (_, i) => list[i] || blankMember())); }
-    async function fetchOptions(message = '') {
+    async function fetchOptions(message = '', desired = null, review = false) {
         const d = await request('groupSlots', scope);
-        const preferred = d.prioritySlots?.[0] || d.nearest;
+        const exact = desired && d.options?.[desired.day]?.find(o => o.start === desired.start);
+        const sameDay = desired && d.options?.[desired.day]?.[0];
+        const preferred = exact ? desired : sameDay ? { day: desired.day, start: sameDay.start } : d.prioritySlots?.[0] || d.nearest;
         store(d);
         pick(preferred?.day || '', preferred?.start ?? null);
-        go(2);
-        warn(message);
+        go(review && exact ? 3 : 2);
+        warn(desired && desired.start !== null && !exact ? 'Выбранное время больше недоступно. Проверьте новые варианты.' : message);
+    }
+    useEffect(() => {
+        if (!initialDraft || initialDraft.step !== 2)
+            return;
+        if (!ready || repeated) {
+            warn('Состав услуг изменился. Проверьте выбор участников.');
+            return;
+        }
+        pending.current = true;
+        wait(true);
+        fetchOptions('', initialDraft, true).catch(e => warn(e.message)).finally(() => { pending.current = false; wait(false); });
+    }, []);
+    function rememberDraft() {
+        if (!editing)
+            saveActivationDraft(salon.id, { mode, members, together, step: stage, day, start });
+    }
+    async function logged(d) {
+        show(null);
+        refresh(d);
+        if (after && d.user?.role === 'client') {
+            pending.current = true;
+            wait(true);
+            try {
+                await fetchOptions('', { day, start }, true);
+            }
+            catch (e) {
+                go(1);
+                warn(e.message);
+            }
+            finally {
+                pending.current = false;
+                wait(false);
+            }
+        }
     }
     async function search() {
         if (pending.current || !ready || repeated)
@@ -1227,6 +1343,7 @@ function FamilyBooking({ mode, changeMode, data, refresh, history, back, existin
         try {
             const latest = await request('groupBook', { ...scope, day, start, selection: selected.members });
             const visits = latest.confirmedVisits.map(id => byId(latest.visits, id)).filter(Boolean);
+            popActivationDraft(salon.id);
             finish(visits);
             refresh(latest);
             go(4);
@@ -1277,6 +1394,7 @@ function FamilyBooking({ mode, changeMode, data, refresh, history, back, existin
                     stage < 4 && React.createElement(Tool, { name: "back", label: "\u041D\u0430\u0437\u0430\u0434", onClick: pageBack, disabled: busy }),
                     React.createElement("span", null, stage === 4 ? 'Готово' : (editing ? 'Перенос' : 'Шаг') + ' ' + stage + ' из 3')),
                 stage !== 4 && account),
+            message && stage < 4 && React.createElement("p", { className: "vas-activation-message", role: "status" }, message),
             stage === 1 && !editing && React.createElement(FamilyModes, { mode: mode, onChange: changeMode, disabled: busy }),
             stage === 1 && React.createElement(React.Fragment, null,
                 React.createElement("div", { className: "vas-family-heading" },
@@ -1378,10 +1496,7 @@ function FamilyBooking({ mode, changeMode, data, refresh, history, back, existin
                         React.createElement("b", null, stage === 1 ? members.length + ' чел.' : selected ? cost(sum(selected.members, 'price')) : '—')),
                     stage > 1 && selected && React.createElement("small", null, "\u0418\u0442\u043E\u0433\u043E \u0437\u0430 \u0432\u0441\u0435\u0445")),
                 React.createElement("button", { type: "button", className: "primary", disabled: busy || (stage === 1 ? (!ready || repeated) : !selected), onClick: stage === 1 ? search : stage === 2 ? review : book }, busy ? 'Подождите…' : stage === 1 ? 'Найти свободное время' : stage === 2 ? 'Выбрать это время' : editing ? 'Подтвердить перенос' : 'Подтвердить записи'))),
-        auth && React.createElement(Auth, { mode: auth, set: show, close: () => show(null), done: d => { show(null); refresh(d); if (after && d.user?.role === 'client') {
-                warn('');
-                go(3);
-            } }, setup: data.setup, after: after }));
+        auth && React.createElement(Auth, { mode: auth, set: show, close: () => show(null), done: logged, onPending: rememberDraft, setup: data.setup, after: after }));
 }
 const vasDayLabels = ['Воскресенье', 'Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота'];
 const vasDayShort = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
@@ -2427,11 +2542,86 @@ function App() {
     const [auth, show] = useState(null), [after, setAfter] = useState(false), [old, transfer] = useState(null);
     const [success, confirm] = useState(null), [priority, setPriority] = useState([]);
     const [mode, setMode] = useState('solo'), [groupEdit, setGroupEdit] = useState(null);
+    const [familyDraft, setFamilyDraft] = useState(null), [activationMessage, tell] = useState('');
+    const activation = route.query.get('activation'), recoverDraft = useRef(false);
+    const recoveryText = 'Ссылка больше не действует. Войдите по паролю: если почта ещё не подтверждена, вы сможете запросить новое письмо.';
+    function forgetActivationQuery() {
+        if (!window.history?.replaceState)
+            return;
+        const here = new URL(location.href);
+        here.searchParams.delete('activation');
+        window.history.replaceState(window.history.state, '', here.pathname + here.search + here.hash);
+    }
+    async function restoreDraft(d, draft) {
+        if (!draft || !d.salon || d.user?.role !== 'client')
+            return false;
+        if (draft.mode !== 'solo') {
+            setFamilyDraft(draft);
+            setMode(draft.mode);
+            return true;
+        }
+        const selected = draft.members.map(x => {
+            const rate = byId(d.masters, x.master)?.rates[x.service];
+            return byId(d.services, x.service) && rate ? { ...x, ...rate } : null;
+        });
+        if (selected.some(x => !x)) {
+            warn('Каталог обновился. Пожалуйста, выберите услуги и мастеров заново.');
+            return true;
+        }
+        setItems(selected);
+        setCat(byId(d.services, selected[0].service).category);
+        if (draft.step < 3) {
+            go(draft.step);
+            return true;
+        }
+        wait(true);
+        try {
+            const latest = await request('slots', { slug: d.salon.id, items: selected });
+            const dates = Object.keys(latest.slots);
+            const sameTime = draft.start !== null && latest.slots[draft.day]?.includes(draft.start);
+            const nextDay = latest.slots[draft.day]?.length ? draft.day : dates.find(k => latest.slots[k].length) || dates[0] || '';
+            setSlots(latest.slots);
+            setPriority(latest.prioritySlots || []);
+            setDay(nextDay);
+            setStart(sameTime ? draft.start : null);
+            go(sameTime ? 4 : 3);
+            if (!sameTime && draft.start !== null)
+                warn('Выбранное время больше недоступно. Выберите другое свободное время.');
+        }
+        catch (e) {
+            go(2);
+            fail(e);
+        }
+        finally {
+            wait(false);
+        }
+        return true;
+    }
+    function rememberDraft() {
+        if (!old && data?.salon && !recoverDraft.current)
+            saveActivationDraft(data.salon.id, { mode: 'solo', step, day, start, members: items });
+    }
     function fail(e) { warn(e.message === 'Failed to fetch' ? 'Нет связи с сервером. Попробуйте ещё раз.' : e.message); }
     const historyLink = route.query.get('view') === 'history';
     useEffect(() => {
-        request('state').then(d => {
+        request('state').then(async (d) => {
             setData(d);
+            if (activation === 'success' || activation === 'invalid') {
+                forgetActivationQuery();
+                if (activation === 'success' && d.user) {
+                    tell('Почта подтверждена. Можно продолжить запись.');
+                    await restoreDraft(d, popActivationDraft(d.salon?.id));
+                }
+                else if (d.user) {
+                    tell('Ссылка больше не действует. Вы уже вошли и можете продолжить запись.');
+                }
+                else {
+                    recoverDraft.current = true;
+                    tell(activation === 'invalid' ? recoveryText : 'Почта подтверждена. Войдите по паролю, чтобы продолжить запись.');
+                    login(false);
+                }
+                return;
+            }
             if (historyLink) {
                 if (d.user?.role === 'client')
                     go(6);
@@ -2447,11 +2637,17 @@ function App() {
     }, []);
     useEffect(() => { document.title = route.adminEntry ? 'Администратор сервиса · VAS' : 'VAS · ' + (data?.salon?.name || 'Салон') + ' · Онлайн-запись'; }, [data?.salon]);
     function move(n) { warn(''); go(n); }
-    function reset(n = 1) { setMode('solo'); setGroupEdit(null); setPriority([]); move(n); setItems([]); setDay(''); setStart(null); transfer(null); confirm(null); setCat('Волосы'); }
+    function reset(n = 1) { tell(''); setFamilyDraft(null); setMode('solo'); setGroupEdit(null); setPriority([]); move(n); setItems([]); setDay(''); setStart(null); transfer(null); confirm(null); setCat('Волосы'); }
     function login(required) { show('login'); setAfter(required); }
-    function logged(d) {
+    async function logged(d) {
         setData(d);
         show(null);
+        if (recoverDraft.current) {
+            recoverDraft.current = false;
+            tell('');
+            if (await restoreDraft(d, popActivationDraft(d.salon?.id)))
+                return;
+        }
         if (d.user.role !== 'client')
             reset();
         else if (!old && items.some(x => {
@@ -2461,6 +2657,8 @@ function App() {
             reset();
             warn('Каталог обновился. Пожалуйста, выберите услуги заново.');
         }
+        else if (after && !old)
+            await restoreDraft(d, { mode: 'solo', step: 3, members: items, day, start });
         else if (after)
             move(4);
         else if (historyLink)
@@ -2469,6 +2667,7 @@ function App() {
     async function logout() {
         try {
             setData(await request('logout'));
+            popActivationDraft(data.salon?.id);
             reset();
         }
         catch (e) {
@@ -2545,10 +2744,12 @@ function App() {
     if (user?.role === 'admin' || user?.role === 'employee')
         return React.createElement(Management, { data: data, refresh: setData, logout: logout });
     if (mode !== 'solo' && (groupEdit?.catalog.salon || data.salon))
-        return React.createElement(FamilyBooking, { key: mode + (groupEdit?.visits[0].group.id || ''), mode: mode, changeMode: setMode, data: data, refresh: setData, existing: groupEdit, history: list, back: () => { if (groupEdit)
+        return React.createElement(FamilyBooking, { key: mode + (groupEdit?.visits[0].group.id || ''), mode: mode, draft: familyDraft, message: activationMessage, changeMode: m => { setFamilyDraft(null); setMode(m); }, data: data, refresh: setData, existing: groupEdit, history: list, back: () => { if (groupEdit)
                 list();
-            else
-                setMode('solo'); } });
+            else {
+                setFamilyDraft(null);
+                setMode('solo');
+            } } });
     if (!data.salon && !old)
         return React.createElement("main", { className: "dashboard" },
             React.createElement("header", null,
@@ -2568,7 +2769,7 @@ function App() {
                     React.createElement(CustomerRating, { user: user }),
                     React.createElement(History, { data: data, refresh: setData, move: v => times(v), moveGroup: moveGroup })) : React.createElement("p", null, "\u041F\u0440\u043E\u0432\u0435\u0440\u044C\u0442\u0435 \u0441\u0441\u044B\u043B\u043A\u0443 \u0434\u043B\u044F \u0437\u0430\u043F\u0438\u0441\u0438. \u0427\u0442\u043E\u0431\u044B \u043E\u0442\u043A\u0440\u044B\u0442\u044C \u043B\u0438\u0447\u043D\u044B\u0439 \u043A\u0430\u0431\u0438\u043D\u0435\u0442 \u0438\u043B\u0438 \u043F\u043E\u0441\u043C\u043E\u0442\u0440\u0435\u0442\u044C \u0441\u0432\u043E\u0438 \u0432\u0438\u0437\u0438\u0442\u044B, \u0432\u043E\u0439\u0434\u0438\u0442\u0435 \u0432 VAS."),
                 error && React.createElement("div", { role: "alert" }, error)),
-            auth && React.createElement(Auth, { mode: auth, set: show, close: () => show(null), done: logged, setup: data.setup, after: false }));
+            auth && React.createElement(Auth, { mode: auth, set: show, close: () => show(null), done: logged, setup: data.setup, after: false, recovery: activationMessage }));
     const salon = old?.location || data.salon;
     const lines = old?.items || items.map(x => ({ ...x, who: byId(data.masters, x.master)?.name, name: byId(data.services, x.service)?.name }));
     const total = sum(lines, 'price'), minutes = sum(lines, 'min');
@@ -2578,6 +2779,8 @@ function App() {
         warn('');
         try {
             const d = await request('book', { id: old?.id, slug: salon.id, items, day, start });
+            popActivationDraft(salon.id);
+            tell('');
             confirm(byId(d.visits, d.confirmed));
             setData(d);
             move(5);
@@ -2635,6 +2838,7 @@ function App() {
                 step === 6 ? React.createElement("button", { className: "account logout", onClick: logout },
                     React.createElement(Icon, { name: "exit", size: 18 }),
                     "\u0412\u044B\u0439\u0442\u0438") : account),
+            activationMessage && !auth && React.createElement("p", { className: "vas-activation-message", role: "status" }, activationMessage),
             step === 1 && React.createElement(FamilyModes, { mode: "solo", onChange: setMode }),
             step === 1 && React.createElement(Services, { data: data, items: items, update: update, cat: cat, setCat: setCat }),
             step === 2 && React.createElement(Masters, { items: items, data: data, update: update }),
@@ -2683,6 +2887,6 @@ function App() {
                         "\u0412\u044B\u0431\u0440\u0430\u043D\u043E \u0443\u0441\u043B\u0443\u0433: ",
                         items.length)),
                 React.createElement("button", { className: "primary", disabled: busy || (!lines.length) || (step === 3 && start === null), onClick: next }, busy ? 'Подождите…' : step === 4 ? (old ? 'Подтвердить перенос' : 'Подтвердить запись') : step === 2 ? 'Выбрать время' : 'Продолжить'))),
-        auth && React.createElement(Auth, { mode: auth, set: show, close: () => show(null), done: logged, setup: data.setup, after: after }));
+        auth && React.createElement(Auth, { mode: auth, set: show, close: () => show(null), done: logged, setup: data.setup, after: after, onPending: rememberDraft, recovery: recoverDraft.current ? activationMessage : '' }));
 }
-ReactDOM.createRoot(document.getElementById('root')).render(route.showcase ? React.createElement(SalonPage, { key: route.slug, route, request, Icon, Mark, Modal, RatingBadge, Auth }) : React.createElement(App, null));
+ReactDOM.createRoot(document.getElementById('root')).render(route.showcase && !route.query.has('activation') ? React.createElement(SalonPage, { key: route.slug, route, request, Icon, Mark, Modal, RatingBadge, Auth }) : React.createElement(App, null));

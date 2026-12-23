@@ -62,10 +62,10 @@ test('Согласие клиента явно, актуально и сохра
  await db.query('ALTER TABLE vas_app.client_consents ADD CONSTRAINT qa_reject_consent CHECK(false) NOT VALID')
  const denied=await client('register',{...info,...accepted},null);assert.ok(denied.code>=400);assert.deepEqual(await counts(db),orig)
  await db.query('ALTER TABLE vas_app.client_consents DROP CONSTRAINT qa_reject_consent')
- const out=await client('login',info);const id=out.user.id.slice(2)
+ const out=await client('register',{...info,...accepted});const id=out.user.id.slice(2)
  const q='SELECT consent_version,consented_at FROM vas_app.client_consents WHERE client_id=$1';const rows=(await db.query(q,[id])).rows
  assert.equal(rows.length,1);assert.equal(rows[0].consent_version,consentVersion);assert.ok(rows[0].consented_at instanceof Date)
- await client('logout');const duplicate=await client('register',{...info,...accepted});assert.equal(duplicate.verificationRequired,true);assert.equal(duplicate.user,undefined);assert.deepEqual((await db.query(q,[id])).rows,rows)
+ await client('logout');const duplicate=await client('register',{...info,...accepted});assert.equal(duplicate.activationRequired,true);assert.equal(duplicate.user,undefined);assert.deepEqual((await db.query(q,[id])).rows,rows)
  await client('login',info);assert.equal((await client('state')).user.id,out.user.id)
 })
 test('Миграция уже существующего vas_app: два реальных запуска init без потери записей или вымышленного согласия',async t=>{

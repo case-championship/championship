@@ -1262,7 +1262,7 @@ dialog:has(.vas-portfolio) .sheet>.headline>.tool { width: 42px; height: 42px; b
 .vas-portfolio-detail figcaption p { margin: 4px 0 0; white-space: pre-line; font-size: .92rem; color: #625e54; }
 .vas-portfolio-toolbar>span,.vas-portfolio-editor>p:not([role]) { margin: 0; font-size: .86rem; color: #635d52; line-height: 1.4; }
 .vas-portfolio-editor label small { margin: 0; font-size: .78rem; }
-/* Verification uses one native field: paste, autofill and keyboard navigation remain intact. */
+/* Activation happens in the email; the waiting screen only offers status and recovery actions. */
 .vas-email-verify { min-width: 0; color: var(--ink); }
 .vas-email-verify .vas-email-intro {
   margin: 0 0 19px;
@@ -1281,29 +1281,10 @@ dialog:has(.vas-portfolio) .sheet>.headline>.tool { width: 42px; height: 42px; b
   overflow-wrap: anywhere;
 }
 .vas-email-form { min-width: 0; gap: 12px; }
-.vas-email-form .vas-email-code {
-  display: block;
-  width: 100%;
-  min-width: 0;
-  min-height: 52px;
-  padding: 9px max(9px,.8em);
-  padding-inline-start: calc(max(9px,.8em) + .27em);
-  border: 1px solid #aaa293;
-  border-radius: 12px;
-  color: var(--ink);
-  background: #fff;
-  text-align: center;
-  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
-  font-size: clamp(1.25rem, 5vw, 1.5rem);
-  line-height: 1.25;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: .27em;
-}
-.vas-email-code::placeholder { color: #8b7962; opacity: 1; }
-.vas-email-form .vas-email-code:focus-visible,
+.vas-email-form > p { margin: 0; line-height: 1.5; }
+.vas-email-form button:focus-visible,
 .vas-email-actions button:focus-visible { outline: 2px solid #7c612a; outline-offset: 3px; }
-.vas-email-form .vas-email-code[aria-invalid="true"] { border-color: #9c4a35; }
+.vas-activation-message { margin: 0 0 .5rem; color: #43532f; font-size: .9rem; }
 .vas-email-verify .vas-email-hint,
 .vas-email-verify .vas-email-status { margin: 0; font-size: .87rem; line-height: 1.45; overflow-wrap: anywhere; }
 .vas-email-verify .vas-email-hint { color: #635d52; font-weight: 400; }

@@ -76,12 +76,21 @@ function FamilySelect({label,ariaLabel,value,options,onChange,disabled=false,pla
     </div>}
   </div>
 }
-function FamilyBooking({mode,changeMode,data,refresh,history,back,existing}){
+function FamilyBooking({mode,changeMode,data,refresh,history,back,existing,draft,message}){
   const child=mode==='child',initialVisits=existing?.visits,editing=!!initialVisits
   const salon=editing?existing.catalog.salon:data.salon
   const catalog=editing?existing.catalog:data
-  const [members,assign]=useState(()=>editing?initialVisits.map(v=>({service:v.items[0].service,master:v.items[0].master})):Array.from({length:2},blankMember))
-  const [together,parallel]=useState(editing?initialVisits[0].group.together:true)
+  const initialDraft=!editing&&draft?.mode===mode?draft:null
+  const [members,assign]=useState(()=>{
+    if(editing)return initialVisits.map(v=>({service:v.items[0].service,master:v.items[0].master}))
+    if(!initialDraft)return Array.from({length:2},blankMember)
+    return initialDraft.members.map((row,i)=>{
+      const svc=byId(catalog.services,row.service)
+      if(!svc||(child&&!!svc.childEligible!==(i>0))||!catalog.masters.some(m=>m.rates[svc.id]))return blankMember()
+      return {service:svc.id,master:byId(catalog.masters,row.master)?.rates[svc.id]?row.master:null}
+    })
+  })
+  const [together,parallel]=useState(editing?initialVisits[0].group.together:initialDraft?.together??true)
   const [stage,go]=useState(1),[result,store]=useState(null),[day,chooseDay]=useState(''),[start,chooseStart]=useState(null)
   const [auth,show]=useState(null),[after,setAfter]=useState(false),[busy,wait]=useState(false),[error,warn]=useState('')
   const [confirmed,finish]=useState([]),pending=useRef(false)
@@ -95,10 +104,30 @@ function FamilyBooking({mode,changeMode,data,refresh,history,back,existing}){
   function pick(d,n){chooseDay(d);chooseStart(n)}
   function setMember(i,patch){warn('');assign(list=>list.map((m,j)=>j===i?{...m,...patch}:m))}
   function resize(n){warn('');assign(list=>Array.from({length:n},(_,i)=>list[i]||blankMember()))}
-  async function fetchOptions(message=''){
+  async function fetchOptions(message='',desired=null,review=false){
     const d=await request('groupSlots',scope)
-    const preferred=d.prioritySlots?.[0]||d.nearest
-    store(d);pick(preferred?.day||'',preferred?.start??null);go(2);warn(message)
+    const exact=desired&&d.options?.[desired.day]?.find(o=>o.start===desired.start)
+    const sameDay=desired&&d.options?.[desired.day]?.[0]
+    const preferred=exact?desired:sameDay?{day:desired.day,start:sameDay.start}:d.prioritySlots?.[0]||d.nearest
+    store(d);pick(preferred?.day||'',preferred?.start??null);go(review&&exact?3:2)
+    warn(desired&&desired.start!==null&&!exact?'Выбранное время больше недоступно. Проверьте новые варианты.':message)
+  }
+  useEffect(()=>{
+    if(!initialDraft||initialDraft.step!==2)return
+    if(!ready||repeated){warn('Состав услуг изменился. Проверьте выбор участников.');return}
+    pending.current=true;wait(true)
+    fetchOptions('',initialDraft,true).catch(e=>warn(e.message)).finally(()=>{pending.current=false;wait(false)})
+  },[])
+  function rememberDraft(){
+    if(!editing)saveActivationDraft(salon.id,{mode,members,together,step:stage,day,start})
+  }
+  async function logged(d){
+    show(null);refresh(d)
+    if(after&&d.user?.role==='client'){
+      pending.current=true;wait(true)
+      try{await fetchOptions('',{day,start},true)}catch(e){go(1);warn(e.message)}
+      finally{pending.current=false;wait(false)}
+    }
   }
   async function search(){
     if(pending.current||!ready||repeated)return
@@ -111,7 +140,7 @@ function FamilyBooking({mode,changeMode,data,refresh,history,back,existing}){
     try{
       const latest=await request('groupBook',{...scope,day,start,selection:selected.members})
       const visits=latest.confirmedVisits.map(id=>byId(latest.visits,id)).filter(Boolean)
-      finish(visits);refresh(latest);go(4)
+      popActivationDraft(salon.id);finish(visits);refresh(latest);go(4)
     }catch(e){
       if(e.status===409){try{await fetchOptions('Этот вариант изменился. Выберите другое свободное время.')}catch(next){go(1);warn(next.message)}}
       else if(e.status===401){show('login');setAfter(true);warn('Войдите снова, чтобы подтвердить запись.')}
@@ -133,6 +162,7 @@ function FamilyBooking({mode,changeMode,data,refresh,history,back,existing}){
         {stage<4&&<Tool name="back" label="Назад" onClick={pageBack} disabled={busy}/>}
         <span>{stage===4?'Готово':(editing?'Перенос':'Шаг')+' '+stage+' из 3'}</span>
       </div>{stage!==4&&account}</div>
+      {message&&stage<4&&<p className="vas-activation-message" role="status">{message}</p>}
       {stage===1&&!editing&&<FamilyModes mode={mode} onChange={changeMode} disabled={busy}/>}
       {stage===1&&<><div className="vas-family-heading"><h1>{editing?'Перенести группу':child?'Запись с ребёнком':'Запись вместе'}</h1>
         <p>{editing?'Участники и услуги не изменятся.':child?'Подберём разных мастеров на одно время.':'Один аккаунт, до пяти человек.'}</p></div>
@@ -173,6 +203,6 @@ function FamilyBooking({mode,changeMode,data,refresh,history,back,existing}){
         <button type="button" className="primary" disabled={busy||(stage===1?(!ready||repeated):!selected)} onClick={stage===1?search:stage===2?review:book}>{busy?'Подождите…':stage===1?'Найти свободное время':stage===2?'Выбрать это время':editing?'Подтвердить перенос':'Подтвердить записи'}</button>
       </footer>}
     </div>
-    {auth&&<Auth mode={auth} set={show} close={()=>show(null)} done={d=>{show(null);refresh(d);if(after&&d.user?.role==='client'){warn('');go(3)}}} setup={data.setup} after={after}/>}
+    {auth&&<Auth mode={auth} set={show} close={()=>show(null)} done={logged} onPending={rememberDraft} setup={data.setup} after={after}/>}
   </main>
 }

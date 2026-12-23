@@ -22,6 +22,7 @@
 
 - [Сервис VAS': запуск, сборка и тесты](vas-service/README.md)
 - [Демо-сайт: самостоятельный запуск и адрес сервиса](client-demo/README.md)
+- **SETUP-MAIL.cmd** — настройка Mail.ru для активации аккаунта по ссылке и карточек визита.
 - [Карта кода](vas-service/docs/PROJECT-STRUCTURE.md) · [БД и DBeaver](vas-service/docs/DATABASE.md) · [Почта](vas-service/docs/EMAIL.md)
 - Администратора создаёт **ADD-ADMIN.cmd** в корне. [Роли и запись](vas-service/docs/BOOKING.md)
 - Файлы `.env`, приватные дампы и рабочие данные не публикуйте.

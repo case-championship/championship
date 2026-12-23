@@ -12,6 +12,7 @@ import { createMailer } from '../server/email/mailer.mjs';
 import { fresh } from './postgres-fixture.mjs';
 import { childTeam } from './child-team-fixture.mjs';
 import { smtpSink } from './smtp-sink.mjs';
+import { activationLink, testLink } from './registered-session-fixture.mjs';
 
 const branch = 'branch-1';
 const consentVersion = 'personal-data-2026-12-23-v1';
@@ -55,7 +56,7 @@ function requestAt(origin, path, host, method = 'GET') {
 
 function browser(origin) {
   let cookie = '';
-  return async (action, fields = {}, expected = 200) => {
+  const visit = async (action, fields = {}, expected = 200) => {
     const res = await fetch(origin + '/api', {
       method: 'POST',
       headers: {
@@ -72,6 +73,13 @@ function browser(origin) {
     if (setCookie) cookie = setCookie.split(';')[0];
     return { data, setCookie };
   };
+  visit.followActivation = async (link) => {
+    const res = await fetch(origin + link.pathname + link.search, {redirect:'manual', headers:{Cookie:cookie}});
+    const setCookie = res.headers.get('set-cookie');
+    if(setCookie) cookie=setCookie.split(';')[0];
+    return {status:res.status,setCookie,location:res.headers.get('location')};
+  };
+  return visit;
 }
 
 test('Express: страница записи и статические файлы; контракт ошибок API и ограничений на запрос', async (t) => {
@@ -150,20 +158,32 @@ test('Express: клиент подтверждает почту, повторн�
       consentVersion,
     });
     assert.equal(register.setCookie, null);
-    assert.equal(register.data.verificationRequired, true);
+    assert.equal(register.data.activationRequired, true);
     assert.equal((await visit('state')).data.user, null);
 
     await mailer.kick();
     assert.equal(sink.messages.length, 1);
     const verification = sink.messages[0];
     assert.equal(verification.recipient, credentials.email);
-    const code = verification.body.match(/\b(\d{6})\b/)?.[1];
-    assert.ok(code);
-    const verified = await visit('verifyEmail', { challengeId: register.data.challengeId, code });
-    assert.equal(verified.data.user.role, 'client');
+    const link = activationLink(verification.body);
+    assert.ok(verification.html.includes('href="'+link.href+'"'));
+    assert.match(verification.headers,/multipart\/alternative/i);
+    assert.equal(link.pathname, '/activate');
+    assert.equal((await db.query('SELECT is_activated FROM public.clients WHERE email=$1',[credentials.email])).rows[0].is_activated,false);
+    link.searchParams.set('returnTo','https://other.invalid/');
+    const redirected = await visit.followActivation(link);
+    assert.equal(redirected.status,303);
+    assert.equal(redirected.location,'/s/branch-1?activation=success');
     for (const attr of ['HttpOnly', 'Path=/', 'SameSite=Lax', 'Max-Age=604800']) {
-      assert.ok(verified.setCookie.includes(attr), 'Missing session cookie attribute: ' + attr);
+      assert.ok(redirected.setCookie.includes(attr), 'Missing session cookie attribute: ' + attr);
     }
+    const verified=await visit('state');
+    assert.equal(verified.data.user.role,'client');
+    assert.equal((await db.query('SELECT is_activated FROM public.clients WHERE email=$1',[credentials.email])).rows[0].is_activated,true);
+    const replay=await browser(base).followActivation(link);
+    assert.equal(replay.setCookie,null);
+    assert.equal(new URL(replay.location,base).origin,base);
+    assert.equal(new URL(replay.location,base).searchParams.get('activation'),'invalid');
     assert.ok((await visit('logout')).setCookie.includes('Max-Age=0'));
     assert.equal((await visit('state')).data.user, null);
     const state = (await visit('login', credentials)).data;
@@ -190,13 +210,35 @@ test('Express: клиент подтверждает почту, повторн�
       .map((n) => String(n).padStart(2, '0'))
       .join(':');
     for (const value of [date, time, svc.name, master.name])
-      assert.ok(appointment.body.includes(value));
+      { assert.ok(appointment.body.includes(value)); assert.ok(appointment.html.includes(value)); }
+    assert.match(appointment.headers,/multipart\/alternative/i);
     assert.ok((await visit('state')).data.visits.some((v) => v.id === confirmed));
     assert.equal((await browser(base)('state')).data.user, null);
   } finally {
     await mailer.stop();
     await sink.stop();
   }
+});
+
+test('Ссылка второго филиала: просмотр заголовков не активирует аккаунт, переход возвращает именно в его филиал', async (t) => {
+  const db = await fresh(t);
+  const base = await service(t, db);
+  const client = browser(base), email = randomUUID() + '@example.invalid';
+  await client('register', {
+    slug: 'branch-2', email, password: randomUUID(), name: 'Другой филиал', consent: true, consentVersion,
+  });
+  const link = await testLink(db, email);
+  const path = link.pathname + link.search, options = {redirect:'manual'};
+  const preview = await fetch(base + path, {...options,method:'HEAD'});
+  assert.equal(preview.status,204);assert.equal(preview.headers.get('set-cookie'),null);
+  const prefetch = await fetch(base + path, {...options,headers:{'Sec-Purpose':'prefetch'}});
+  assert.equal(prefetch.status,204);assert.equal(prefetch.headers.get('set-cookie'),null);
+  const dormant=(await db.query('SELECT is_activated FROM public.clients WHERE email=$1',[email])).rows[0];
+  assert.equal(dormant.is_activated,false);
+  link.searchParams.set('redirect','https://other.invalid/');
+  const opened=await client.followActivation(link);
+  assert.equal(opened.status,303);assert.equal(opened.location,'/s/branch-2?activation=success');
+  assert.ok(opened.setCookie);
 });
 
 test('Express: личный кабинет мастера публикует фотографию, доступную в открытом портфолио', async (t) => {

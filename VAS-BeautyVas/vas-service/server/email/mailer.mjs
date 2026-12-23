@@ -12,7 +12,7 @@ export const isMailAddress = (value) =>
   !value.includes('..');
 const parseBool = (value, fallback) =>
   value === undefined || value === '' ? fallback : String(value).toLowerCase() === 'true';
-export async function enqueueEmail(c, { kind, to, subject, text, expiresAt = null }) {
+export async function enqueueEmail(c, { kind, to, subject, text, html = null, expiresAt = null }) {
   if (
     !['verification', 'appointment'].includes(kind) ||
     !isMailAddress(to) ||
@@ -22,21 +22,22 @@ export async function enqueueEmail(c, { kind, to, subject, text, expiresAt = nul
     /[\r\n]/.test(subject) ||
     typeof text !== 'string' ||
     !text ||
-    text.length > 30000
+    text.length > 30000 ||
+    (html !== null && (typeof html !== 'string' || !html || html.length > 250000))
   )
     throw Error('Некорректные данные письма');
   const id = randomUUID();
-  // Resending a code invalidates any queued copy of the preceding code.
+  // A new verification message replaces any pending one for this address.
   if (kind === 'verification')
     await c.query(
-      `UPDATE vas_app.email_outbox SET failed_at=clock_timestamp(),last_error='superseded',subject=NULL,body=NULL
+      `UPDATE vas_app.email_outbox SET failed_at=clock_timestamp(),last_error='superseded',subject=NULL,body=NULL,html_body=NULL
     WHERE kind='verification' AND lower(recipient)=lower($1) AND sent_at IS NULL AND failed_at IS NULL`,
       [to],
     );
   await c.query(
-    `INSERT INTO vas_app.email_outbox(id,kind,recipient,subject,body,expires_at)
-    VALUES($1,$2,$3,$4,$5,COALESCE($6::timestamptz,clock_timestamp()+interval '1 day'))`,
-    [id, kind, to, subject, text, expiresAt == null ? null : new Date(expiresAt)],
+    `INSERT INTO vas_app.email_outbox(id,kind,recipient,subject,body,html_body,expires_at)
+    VALUES($1,$2,$3,$4,$5,$6,COALESCE($7::timestamptz,clock_timestamp()+interval '1 day'))`,
+    [id, kind, to, subject, text, html, expiresAt == null ? null : new Date(expiresAt)],
   );
   return id;
 }
@@ -90,8 +91,8 @@ export function createMailer(db, { env = process.env, transport = null, interval
     const c = await db.connect();
     try {
       await c.query('BEGIN');
-      // Remove content (including verification codes) from expired rows.
-      await c.query(`UPDATE vas_app.email_outbox SET failed_at=clock_timestamp(),last_error='expired',subject=NULL,body=NULL
+      // Remove content (including activation links) from expired rows.
+      await c.query(`UPDATE vas_app.email_outbox SET failed_at=clock_timestamp(),last_error='expired',subject=NULL,body=NULL,html_body=NULL
         WHERE sent_at IS NULL AND failed_at IS NULL AND expires_at<=clock_timestamp()`);
       const row = (
         await c.query(`SELECT * FROM vas_app.email_outbox WHERE sent_at IS NULL AND failed_at IS NULL
@@ -104,7 +105,7 @@ export function createMailer(db, { env = process.env, transport = null, interval
       }
       if (!isMailAddress(row.recipient)) {
         await c.query(
-          `UPDATE vas_app.email_outbox SET failed_at=clock_timestamp(),last_error='invalid-recipient',subject=NULL,body=NULL WHERE id=$1`,
+          `UPDATE vas_app.email_outbox SET failed_at=clock_timestamp(),last_error='invalid-recipient',subject=NULL,body=NULL,html_body=NULL WHERE id=$1`,
           [row.id],
         );
         await c.query('COMMIT');
@@ -116,6 +117,7 @@ export function createMailer(db, { env = process.env, transport = null, interval
           to: { address: row.recipient, name: '' },
           subject: row.subject,
           text: row.body,
+          ...(row.html_body ? { html: row.html_body } : {}),
           messageId: '<' + row.id + '@vas.local>',
           disableFileAccess: true,
           disableUrlAccess: true,
@@ -123,7 +125,7 @@ export function createMailer(db, { env = process.env, transport = null, interval
         if (!result.accepted?.length || result.rejected?.length)
           throw Object.assign(Error('rejected'), { code: 'EREJECTED' });
         await c.query(
-          `UPDATE vas_app.email_outbox SET sent_at=clock_timestamp(),attempts=attempts+1,last_error=NULL,subject=NULL,body=NULL WHERE id=$1`,
+          `UPDATE vas_app.email_outbox SET sent_at=clock_timestamp(),attempts=attempts+1,last_error=NULL,subject=NULL,body=NULL,html_body=NULL WHERE id=$1`,
           [row.id],
         );
       } catch (error) {
@@ -135,7 +137,7 @@ export function createMailer(db, { env = process.env, transport = null, interval
             : 'SMTP_ERROR';
         if (attempts >= 8 || row.expires_at <= new Date()) {
           await c.query(
-            `UPDATE vas_app.email_outbox SET attempts=$2,failed_at=clock_timestamp(),last_error=$3,subject=NULL,body=NULL WHERE id=$1`,
+            `UPDATE vas_app.email_outbox SET attempts=$2,failed_at=clock_timestamp(),last_error=$3,subject=NULL,body=NULL,html_body=NULL WHERE id=$1`,
             [row.id, attempts, reason],
           );
         } else {

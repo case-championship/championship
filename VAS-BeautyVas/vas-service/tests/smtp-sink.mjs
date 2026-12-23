@@ -1,5 +1,22 @@
 // A loopback-only SMTP receiver for functional tests; it never relays messages.
 import {createServer} from 'node:net'
+// Parse the two MIME shapes Nodemailer produces for this application.
+function readMessage(raw) {
+ const split=raw.indexOf('\r\n\r\n'),headers=raw.slice(0,split),payload=raw.slice(split+4)
+ const boundary=headers.match(/boundary=(?:"([^"]+)"|([^;\s]+))/i)
+ if(boundary){
+  const delimiter='--'+(boundary[1]||boundary[2])
+  const parts=payload.split(delimiter).slice(1,-1).map(part=>readMessage(part.replace(/^\r\n|\r\n$/g,'')))
+  return {headers,body:parts.find(p=>/^Content-Type:\s*text\/plain/im.test(p.headers))?.body||'',html:parts.find(p=>/^Content-Type:\s*text\/html/im.test(p.headers))?.body||''}
+ }
+ let body=payload
+ if(/Content-Transfer-Encoding:\s*base64/i.test(headers))body=Buffer.from(body,'base64').toString('utf8')
+ else if(/Content-Transfer-Encoding:\s*quoted-printable/i.test(headers)){
+  const latin=body.replace(/=\r?\n/g,'').replace(/=([\da-f]{2})/gi,(_,h)=>String.fromCharCode(parseInt(h,16)))
+  body=Buffer.from(latin,'latin1').toString('utf8')
+ }
+ return {headers,body,html:''}
+}
 export async function smtpSink(){
  const messages=[],sockets=new Set();let failNext=false
  const server=createServer(socket=>{
@@ -15,13 +32,8 @@ export async function smtpSink(){
      if(line!=='.'){data.push(line.startsWith('..')?line.slice(1):line);continue}
      if(failNext){failNext=false;send('451 Temporary test failure')}
      else{
-      const raw=data.join('\r\n'),i=raw.indexOf('\r\n\r\n'),headers=raw.slice(0,i);let body=raw.slice(i+4)
-      if(/Content-Transfer-Encoding:\s*base64/i.test(headers))body=Buffer.from(body,'base64').toString('utf8')
-      if(/Content-Transfer-Encoding:\s*quoted-printable/i.test(headers)){
-       const latin=body.replace(/=\r?\n/g,'').replace(/=([\da-f]{2})/gi,(_,h)=>String.fromCharCode(parseInt(h,16)))
-       body=Buffer.from(latin,'latin1').toString('utf8')
-      }
-      messages.push({recipient,headers,body});send('250 Message accepted')
+      const parsed = readMessage(data.join('\r\n'))
+      messages.push({recipient,...parsed});send('250 Message accepted')
      }
      data=null;recipient='';continue
     }

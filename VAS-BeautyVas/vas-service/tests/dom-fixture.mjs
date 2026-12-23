@@ -4,7 +4,7 @@ class Element{
     this.tagName=this.nodeName=tag.toUpperCase()
     this.nodeType=tag==='#text'?3:1
     this.ownerDocument=doc
-    this.nodes=[];this.style={};this.attrs={};this.events={}
+    this.nodes=[];this.style={setProperty(k,v){this[k]=v},removeProperty(k){delete this[k]}};this.attrs={};this.events={}
     this.namespaceURI='http://www.w3.org/1999/xhtml'
   }
   get options(){return this.tagName==='SELECT'?this.nodes.filter(n=>n.tagName==='OPTION'):undefined}
