@@ -1,0 +1,24 @@
+/* Family service / master menus — designed listboxes, independent from native dropdown styling. */
+.vas-family-select-field{min-width:0;display:grid;gap:4px;align-items:start}
+.vas-family-select-label{font-size:.78rem;color:#655f56;font-weight:550;line-height:1.45}
+.vas-family-select-trigger{display:flex;justify-content:space-between;align-items:center;text-align:left;width:100%;min-width:0;min-height:40px;border:1px solid #e1ded8;border-radius:9px;padding:8px 11px;background:white;font-size:.91rem;line-height:1.25;color:var(--ink);gap:8px}
+.vas-family-select-trigger>span{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.vas-family-select-trigger svg{color:#80786b;transition:transform .18s ease;flex:none}
+.vas-family-select-trigger.is-open svg{transform:rotate(180deg)}
+.vas-family-select-trigger:hover:not(:disabled),.vas-family-select-trigger.is-open{border-color:#bca478;background:#fbfaf7}
+.vas-family-select-trigger:focus-visible{outline:2px solid #9c7320;outline-offset:2px}
+.vas-family-select-trigger:disabled{opacity:1;color:#8e887f;background:#f8f7f5;border-color:#eeebe6}
+.vas-family-select-trigger.is-placeholder{color:#736d62}
+.vas-family-select-menu{position:fixed;inset:auto;z-index:10000;box-sizing:border-box;margin:0;padding:5px;border:1px solid #e3ded3;border-radius:13px;background:#fff;color:var(--ink);box-shadow:0 12px 30px #4937211c,0 2px 6px #49372112;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#d6d1c7 transparent;font-family:"Segoe UI",Arial,sans-serif;animation:vas-family-menu-in .13s ease-out;outline:none}
+.vas-family-select-menu:popover-open{display:block}
+.vas-family-select-option{display:flex;align-items:center;justify-content:space-between;min-height:38px;gap:10px;padding:8px 10px;cursor:pointer;border-radius:8px;line-height:1.28;outline:none;font-size:.91rem;transition:background .12s ease;user-select:none}
+.vas-family-select-option>div{flex:1;min-width:0;overflow-wrap:anywhere;display:grid;gap:2px}
+.vas-family-select-option small{font-size:.76rem;color:#82796b;margin:0;line-height:1.25}
+.vas-family-select-option.is-active{background:#f5f2eb}
+.vas-family-select-option.is-selected{background:#f7ecd4;color:#624c1e;font-weight:600}
+.vas-family-select-option.is-selected.is-active{background:#f1e2bf}
+.vas-family-select-option svg{color:#927235;flex:none}
+@keyframes vas-family-menu-in{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:520px){.vas-family-select-trigger{font-size:.86rem;padding-inline:9px}.vas-family-select-option{font-size:.88rem;min-height:42px}}
+@media(max-width:420px){.vas-family-select-field{grid-template-columns:56px minmax(0,1fr);align-items:center}.vas-family-select-label{font-size:.81rem}.vas-family-select-trigger{min-height:37px}}
+@media(prefers-reduced-motion:reduce){.vas-family-select-menu{animation:none}}

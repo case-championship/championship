@@ -1,0 +1,203 @@
+/* Salon directory */
+:root{--triptych:url('/treatments.webp')}
+.backDirectory{display:inline-flex;gap:4px;align-items:center;color:inherit;text-decoration:none;padding:10px 19px 10px 13px;background:#ffffffa8;border:1px solid #fff9;border-radius:30px;font-size:.95rem;align-self:flex-start}
+.backDirectory:hover{background:#fff}
+.showcase.aura{--paper:#f6f5eb;--deep:#464c34;--accent:#818456}
+.showcase.muse{--paper:#fff6ee;--deep:#662418;--accent:#a14a36}
+.showcase.forma{--paper:#fdf8ee;--deep:#452c13;--accent:#966734}
+body:has(.showcase.aura){background:linear-gradient(130deg,#d9e3ca,#fcf8de)}
+body:has(.showcase.muse){background:linear-gradient(130deg,#f9e3cf,#e9b9ae)}
+.showcase:is(.aura,.muse,.forma) .portrait{background:#edd9c9}
+:is(.aura,.muse,.forma) .portrait:before,aside:is([data-salon=aura],[data-salon=muse],[data-salon=forma]):before{content:'';position:absolute;inset:0 auto 0 0;width:300%;background:var(--triptych) center/cover no-repeat;mask:none}
+.forma .portrait:before,aside[data-salon=forma]:before{left:-100%}
+.muse .portrait:before,aside[data-salon=muse]:before{left:-200%}
+aside:is([data-salon=aura],[data-salon=muse],[data-salon=forma]):after{background:linear-gradient(#130b068c,transparent 46%,#120800bf)}
+body:has(.directory){background:white}
+#root:has(.directory){display:block;padding:0}
+.directory{--orange:#dc6638;--rust:#b8461a;--dline:#e8e5e1;--serif:Georgia,'Times New Roman',serif;color:#26221f;background:white;width:100%;height:100dvh;display:flex;flex-direction:column;isolation:isolate}
+.directory a{text-decoration:none;color:inherit}
+.directory :is(a,button):focus-visible{outline:2px solid #b5522c;outline-offset:3px}
+.dirHeader,.brandGroup,.dirNav,.dirBrand,.cityName,.dirSearch,.dirTitle,.filterGroup,.filterActions,.filterBody label,.filterChips{display:flex;align-items:center}
+.dirHeader{height:clamp(72px,8.85vh,86px);background:white;flex:none;padding:0 clamp(24px,3vw,60px);border-bottom:1px solid var(--dline);font-size:.94rem;position:relative;z-index:3}
+.brandGroup{gap:clamp(21px,2.1vw,38px)}
+.dirBrand{font:400 2.45rem/1 var(--serif);letter-spacing:-.055em;gap:10px}
+.dirBrand .mark{color:var(--orange);width:38px}
+.dirBrand .mark i{border-width:1.55px}
+.cityName{gap:7px;border-left:1px solid #e1ded9;padding:2px 0 2px clamp(21px,2.1vw,38px);font-weight:500}
+.cityName svg{color:var(--orange);stroke-width:1.9}
+.dirNav{gap:clamp(22px,2.45vw,45px);font-weight:500}
+.dirNav button{min-height:40px}
+.dirNav button:hover,.dirNav button[aria-pressed=true],.openFilters[aria-pressed=true]{color:var(--rust)}
+.dirLogin{border:1px solid #dcd7d0;padding:0 20px;border-radius:50px}
+.dirLogin:hover{background:#fff8f4;border-color:#efc5b4}
+.dirNav b,.openFilters b{display:grid;place-items:center;min-width:18px;height:18px;border-radius:100px;background:#fff0e7;color:var(--rust);font-size:.76rem}
+.dirMain{flex:1;min-height:0;display:grid;grid-template-columns:47.7% minmax(0,1fr)}
+.dirList{--pad:clamp(24px,2.45vw,52px);height:100%;overflow:auto;overscroll-behavior:contain;min-width:0;padding:0 var(--pad) var(--pad);scrollbar-width:thin;scrollbar-color:#d4d0ca transparent}
+.dirTop{padding:clamp(24px,3.8vh,44px) 0 20px;background:#fff}
+.dirSearch{gap:12px;border:1px solid #e6e2de;background:#faf9f7;border-radius:16px;padding:6px 6px 6px 21px;min-height:59px}
+.dirSearch:focus-within{border-color:#dc8b67;background:#fff}
+.dirSearch input{border:none;background:transparent;padding:5px 0;outline:none}
+.dirSearch input::placeholder{color:#827d77}
+.goSearch{width:46px;height:46px;border-radius:12px;color:white;background:var(--orange);flex:none}
+.goSearch:hover{background:var(--rust)}
+.goSearch svg{stroke-width:2}
+.dirTitle{margin-top:clamp(24px,3.7vh,41px);gap:14px;justify-content:space-between}
+.dirTitle h1{font:400 clamp(1.95rem,2.48vw,2.75rem)/1.15 var(--serif);letter-spacing:-.04em}
+.dirTitle h1 span{display:inline-flex;vertical-align:middle;align-items:center;justify-content:center;transform:translateY(-.1em);min-width:28px;height:28px;padding:0 7px;font:500 .92rem/1 'Segoe UI',Arial,sans-serif;letter-spacing:0;border-radius:16px;background:#f6f3ef;color:#786d63;margin-left:4px}
+.openFilters{font-size:.9rem;font-weight:500;min-height:36px;flex:none;gap:7px;color:#4a4540}
+.openFilters:hover{color:var(--rust)}
+.salonGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(17px,1.42vw,30px)}
+.salonCard{min-width:0;position:relative;overflow:hidden;border-radius:18px;background:#fff;box-shadow:0 2px 8px #49311a09;border:1px solid var(--dline);transition:box-shadow .2s,border-color .2s}
+.salonCard.linked{border-color:#e59673;box-shadow:0 3px 14px #4e372316}
+.salonCover{position:relative;isolation:isolate;display:flex;align-items:flex-end;aspect-ratio:1.77;min-height:151px;background:#795039;overflow:hidden}
+.beautyPhoto{position:absolute;inset:0;background:#a98361 var(--hair) 50% 42%/cover no-repeat;overflow:hidden;display:block}
+.beautyPhoto:before,.salonCover:after{content:'';position:absolute;inset:0;pointer-events:none}
+.photo-mira:before,.photo-linia:before{width:200%;background:var(--duo) center 60%/cover no-repeat}
+.photo-linia:before{left:-100%;background-position:50% 36%}
+.photo-aura:before,.photo-forma:before,.photo-muse:before{width:300%;background:var(--triptych) center 49%/cover no-repeat}
+.photo-forma:before{left:-100%}
+.photo-muse:before{left:-200%;background-position:50% 46%}
+.salonCover:after{background:linear-gradient(180deg,#10070405 12%,#10070405 32%,#180a0470 73%,#140904bc)}
+.coverName{position:relative;z-index:1;display:grid;gap:4px;color:#fff;padding:14px clamp(15px,1.45vw,26px) 17px;width:100%}
+.coverName span{font-size:.83rem;color:#fffef9;line-height:1.35;letter-spacing:.01em}
+.coverName h2{font:500 clamp(1.6rem,2vw,2.18rem)/1.04 var(--serif);letter-spacing:-.025em;overflow-wrap:anywhere}
+.likeSalon{position:absolute;right:13px;top:13px;width:34px;height:34px;border-radius:50%;background:#fffcf8f2;box-shadow:0 1px 5px #311b0010}
+.likeSalon:hover,.likeSalon[aria-pressed=true]{color:var(--orange);background:white}
+.cardInfo{display:flex;align-items:center;justify-content:space-between;gap:9px;padding:15px clamp(12px,1.16vw,23px) 16px}
+.salonDetails{color:#655f58;font-size:clamp(.8rem,.94vw,.96rem);display:grid;gap:6px;min-width:0}
+.salonDetails>*{display:flex;gap:6px;align-items:center;text-align:left;overflow-wrap:anywhere;line-height:1.3;justify-content:flex-start}
+.salonDetails svg{color:#908980}
+.salonDetails button:hover{color:var(--rust)}
+.directory .fastBook{display:inline-flex;align-items:center;justify-content:center;flex:none;padding:11px clamp(12px,1vw,19px);font-size:clamp(.83rem,.96vw,.95rem);font-weight:500;line-height:1.3;color:#b2471d;background:#fff0e7;border-radius:11px;transition:background .16s,color .16s}
+.directory .fastBook:hover,.filterActions .fastBook{background:#cd5425;color:white}
+.filterBody label{gap:8px;cursor:pointer}
+.filterBody label input{accent-color:var(--rust);margin:0}
+.filterGroup,.filterChips{gap:8px;flex-wrap:wrap}
+.filterGroup{margin:12px 0 22px}
+.filterGroup button,.filterChips button{border-radius:20px;border:1px solid var(--dline);padding:7px 13px;font-size:.9rem}
+.filterGroup button[aria-pressed=true],.filterChips button{background:#ffefe7;color:var(--rust);border-color:#f8c7af}
+.filterChips{margin-top:12px}
+.filterActions{margin-top:27px;justify-content:space-between;gap:14px}
+.filterActions .fastBook{font-size:.95rem;padding:13px 20px}
+.filterActions .fastBook:hover{background:#b24a1f}
+.dirEmpty{padding:48px 6% 35px;background:#faf9f7;border-radius:20px;text-align:center;color:#6b625a}
+.dirEmpty svg{margin:0 auto 14px;color:var(--orange)}
+.dirEmpty .fastBook{margin-top:20px}
+.helpDir p{font-size:1rem}
+.mapPanel{position:relative;background:#efece3;isolation:isolate;overflow:hidden;touch-action:none;cursor:grab;user-select:none;min-height:0}
+.mapPanel:active{cursor:grabbing}
+.mapPanel.mapMax{position:fixed;inset:0;z-index:12}
+body:has(.mapMax){overflow:hidden}
+.citySurface{position:absolute;pointer-events:none}
+.cityPlan{width:100%;height:100%}
+.directory .geoPin{display:flex;position:absolute;transform:translate(-50%,-100%);height:50px;width:50px;overflow:visible;z-index:1}
+.dropPin{display:grid;place-items:center;background:var(--orange);color:white;transform:rotate(-45deg);width:44px;height:44px;border-radius:50% 50% 50% 14%;border:3px solid white;box-shadow:-3px 4px 7px #562b1545;transition:transform .17s,background .17s}
+.dropPin svg{transform:rotate(45deg);stroke-width:1.8}
+.mapTag{position:absolute;top:calc(100% + 6px);display:block;text-align:center;max-width:145px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.12;font-size:.8rem;font-weight:600;background:white;box-shadow:0 1px 7px #50360d22;color:#393430;border-radius:7px;padding:4px 8px}
+.geoPin.hot,.geoPin:hover,.geoPin:focus-visible{z-index:3}
+.geoPin.hot .dropPin,.geoPin:hover .dropPin,.geoPin:focus-visible .dropPin{transform:translateY(-3px) rotate(-45deg) scale(1.13);background:#482718}
+.geoPin.hot .mapTag,.geoPin:hover .mapTag{color:white;background:#482718}
+.mapExpand,.mapControls{position:absolute;right:19px;z-index:4}
+.mapExpand{top:19px}
+.mapControls{top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:12px}
+.mapControls>div,.mapControls>.mapBtn,.mapExpand>.mapBtn{overflow:hidden;background:white;border-radius:13px;box-shadow:0 2px 10px #45372b26}
+.mapBtn{display:flex;width:42px;height:42px}
+.mapBtn:hover:not(:disabled){background:#fff4ea;color:var(--rust)}
+.mapBtn+.mapBtn{border-top:1px solid var(--dline)}
+.mapKey{position:absolute;left:8px;bottom:7px;font-size:11px;padding:2px 6px;background:#ffffffe3;color:#69625e;line-height:1.35;border-radius:5px;pointer-events:none}
+.mapPopup{position:absolute;z-index:5;left:50%;bottom:32px;transform:translateX(-50%);width:min(410px,94%);min-height:85px;cursor:default;padding:12px;display:flex;align-items:center;gap:12px;background:white;border-radius:18px;box-shadow:0 6px 35px #49372230}
+.mapPopup a:first-child{display:flex;align-items:center;flex:1;gap:13px;min-width:0;overflow-wrap:anywhere}
+.mapPopup a:first-child:hover b{color:var(--rust)}
+.mapPopup .beautyPhoto{position:relative;width:59px;height:61px;border-radius:11px;flex:none}
+.mapPopup small{font-size:.81rem;line-height:1.3}
+.mapPopup>button{padding:3px;color:#655f5a}
+@media(min-width:901px) and (max-width:1250px){
+  .dirMain{grid-template-columns:44% minmax(0,1fr)}
+  .dirList{--pad:20px}
+  .salonGrid{gap:14px}
+  .cardInfo{align-items:stretch;flex-direction:column;padding:13px}
+  .salonDetails{font-size:.855rem}
+  .dirTitle h1{font-size:1.9rem}
+  .coverName{padding:15px}
+}
+@media(max-width:900px){
+  .directory{height:auto;min-height:100dvh}
+  .dirHeader{height:68px;padding:0 20px}
+  .brandGroup,.dirNav{gap:18px}
+  .dirBrand{font-size:2rem;gap:7px}
+  .dirBrand .mark{width:31px}
+  .cityName{font-size:.9rem;padding-left:17px}
+  .dirNav .aboutDir span{display:none}
+  .dirMain{display:flex;flex-direction:column}
+  .dirList{--pad:22px;overflow:visible}
+  .dirTop{padding:22px 0 18px}
+  .dirTitle{margin-top:21px}
+  .mapPanel:not(.mapMax){height:clamp(315px,58vw,430px)}
+  .mapPanel:not(.mapMax) .mapControls{right:13px}
+  .mapBtn{width:37px;height:37px}
+  .mapExpand{top:13px;right:13px}
+  .mapControls{gap:8px}
+  .salonCover{aspect-ratio:1.82}
+  .cardInfo{padding:14px}
+  .mapPopup{bottom:16px}
+}
+@media(max-width:710px){
+  .dirNav button span{display:none}
+  .dirNav{gap:16px}
+  .dirLogin{width:38px;height:38px;min-height:0!important;padding:0;border-radius:50%}
+  .dirNav button{position:relative}
+  .dirNav b{position:absolute;right:-8px;top:0;min-width:14px;height:14px;font-size:.62rem}
+  .salonGrid{gap:14px}
+  .cardInfo{flex-direction:column;align-items:stretch}
+  .mapPanel:not(.mapMax){height:clamp(280px,76vw,355px)}
+  .mapTag{font-size:.73rem;padding:3px 6px;top:calc(100% + 3px)}
+  .directory .geoPin{width:38px;height:38px}
+  .dropPin{width:33px;height:33px;border-width:2px}
+  .dropPin svg{width:18px;height:18px}
+  .mapBtn{width:33px;height:33px}
+  .mapControls,.mapPanel:not(.mapMax) .mapControls{right:10px}
+  .mapExpand{top:10px;right:10px}
+  .mapKey{font-size:.6rem;left:6px;bottom:5px}
+  .mapPopup{padding:10px;gap:8px;min-height:68px}
+  .mapPopup a:first-child{gap:10px}
+  .mapPopup .beautyPhoto{width:42px;height:48px}
+}
+@media(max-width:580px){
+  .dirHeader{height:61px;padding:0 16px}
+  .dirBrand{font-size:1.76rem;gap:6px}
+  .dirBrand .mark{width:28px}
+  .cityName{font-size:.82rem;padding-left:0;border:none;gap:3px}
+  .cityName svg{width:15px}
+  .brandGroup{gap:13px}
+  .dirNav{gap:14px}
+  .dirNav .aboutDir{display:none}
+  .dirList{--pad:16px}
+  .dirTop{padding:16px 0}
+  .dirTitle h1{font-size:clamp(1.48rem,6.45vw,1.92rem)}
+  .dirTitle h1 span{font-size:.81rem;min-width:22px;height:22px;padding:0 5px;margin-left:0}
+  .dirTitle{margin-top:15px;gap:9px}
+  .openFilters{font-size:.84rem;gap:5px}
+  .dirSearch{padding:5px 5px 5px 13px;min-height:50px;border-radius:14px;gap:7px}
+  .dirSearch input{font-size:.94rem}
+  .dirSearch input::placeholder{font-size:.87rem}
+  .goSearch{width:39px;height:39px;border-radius:11px}
+  .goSearch svg{width:20px}
+  .salonGrid{grid-template-columns:1fr;gap:18px}
+  .salonCover{aspect-ratio:2}
+  .coverName{padding:16px 18px}
+  .coverName h2{font-size:1.82rem}
+  .cardInfo{flex-direction:row;align-items:center}
+  .salonDetails{font-size:.85rem}
+  .directory .fastBook{padding:11px 14px}
+  .mapPopup .fastBook{padding:10px}
+  .dirList .openFilters[aria-pressed=true] b{display:none}
+}
+@media(max-width:380px){
+  .dirHeader{padding:0 11px}.dirBrand{font-size:1.55rem}.dirBrand .mark{width:24px}
+  .dirNav,.brandGroup{gap:10px}
+  .dirList{--pad:12px}.dirSearch input::placeholder{font-size:.78rem}
+  .mapPopup .beautyPhoto{display:none}
+}
+
+.dirBrand{font-size:2.05rem;letter-spacing:-.04em}.dirHeader .mark{display:block}
+

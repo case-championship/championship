@@ -1,0 +1,43 @@
+/* Weekly shifts and private profile details. */
+.vas-week-editor,.vas-staff-fields{margin:0;padding:13px 15px 15px;min-width:0;border:1px solid var(--line);border-radius:16px}
+.vas-week-editor legend,.vas-staff-fields legend{padding:0 6px;font-weight:650;font-size:1rem}
+.sheet .vas-week-editor>p,.sheet .vas-staff-fields>p{margin:0 0 12px;color:var(--dim);font-size:.875rem;line-height:1.45}
+.vas-week-editor__head,.vas-week-editor__row{display:grid;grid-template-columns:minmax(108px,1.08fr) minmax(0,1fr) minmax(0,1fr);align-items:center;gap:8px}
+.vas-week-editor__head{margin:0 0 5px;color:var(--dim);font-size:.77rem}
+.vas-week-editor__row{min-height:45px;padding:4px 0;border-top:1px solid var(--line)}
+.vas-week-editor__day{min-width:0;display:flex;align-items:center;gap:7px;cursor:pointer;font-size:.88rem}
+.vas-week-editor__row input[type=time]{width:100%;min-width:0;max-width:100%;padding:5px 8px;min-height:37px;font-size:.92rem;font-variant-numeric:tabular-nums}
+.vas-week-editor__off{grid-column:span 2;color:var(--dim);font-size:.86rem}
+.vas-week-editor__short{display:none}
+.vas-day-copy{margin-top:11px;padding-top:10px;border-top:1px solid var(--line);font-size:.85rem}
+.vas-day-copy summary{cursor:pointer;font-weight:550}
+.vas-day-copy>div{display:grid;grid-template-columns:1fr 1.15fr;align-items:end;gap:8px;margin-top:8px;min-width:0}
+.vas-day-copy label{display:grid;gap:3px;color:var(--dim)}
+.vas-day-copy select,.vas-day-copy .outline{font-size:.86rem;min-height:40px}
+.vas-day-copy .outline{padding:8px;white-space:normal}
+.vas-staff-fields label{min-width:0}
+.vas-staff-details,.vas-day-agenda{margin:7px 0 0;font-size:.83rem;color:#524b40}
+.vas-staff-details>div{margin:3px 0}
+.vas-staff-details dt,.vas-staff-details dd{display:inline;margin:0}
+.vas-staff-details dt{color:#665e51}.vas-staff-details dt:after{content:": "}
+.vas-staff-details dd{overflow-wrap:anywhere}
+.vas-day-agenda{display:grid;gap:4px}
+.vas-day-agenda>div{display:flex;align-items:baseline;gap:10px;justify-content:space-between}
+.vas-day-agenda dt,.vas-day-agenda dd{margin:0}
+.vas-day-agenda dt abbr{text-decoration:none}.vas-day-agenda dd{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:550}
+.vas-day-agenda dd.off{color:var(--dim);font-weight:400}
+@media(max-width:520px){
+ .vas-week-editor,.vas-staff-fields{padding:11px 9px 13px}
+ .vas-week-editor__head,.vas-week-editor__row{grid-template-columns:minmax(47px,.63fr) minmax(0,1fr) minmax(0,1fr);gap:5px}
+ .vas-week-editor__short{display:inline}.vas-week-editor__full{display:none}
+ .vas-week-editor__row input[type=time]{padding:4px 3px;min-height:37px;font-size:.87rem}
+ .vas-day-copy>div,.vas-staff-fields .columns{grid-template-columns:1fr}
+ .vas-master-profile__hours .vas-day-agenda{max-width:245px;width:100%}
+}
+
+.vas-cancel-master{color:#8e342b}
+.sheet .vas-cancel-notice{margin:12px 0 16px;padding:12px;border-radius:12px;background:#fff2eb;color:#633f31}
+.sheet .vas-cancel-notice strong{display:block;color:#542d24;margin-bottom:3px}
+.vas-master-modal-actions .vas-master-confirm-cancel{color:white;background:#8e342b}
+.vas-master-modal-actions .vas-master-confirm-cancel:hover:not(:disabled){background:#772c25}
+

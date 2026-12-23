@@ -1,0 +1,7 @@
+{
+  "name": "vas-localtunnel",
+  "private": true,
+  "dependencies": {
+    "localtunnel": "2.0.2"
+  }
+}

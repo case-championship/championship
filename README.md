@@ -1,36 +1,36 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# VAS' и демо-сайт салона
 
-## Getting Started
+**Для временного показа через интернет** запустите `START-TUNNEL.cmd` в этой папке. [Инструкция по LocalTunnel](LOCALTUNNEL.md).
 
-First, run the development server:
+| Папка | Что в ней | Локальный адрес |
+|---|---|---|
+| [vas-service/](vas-service/) | **Наш сервис VAS':** запись, регистрация, кабинеты, Express API, почта, база PostgreSQL и SQL-скрипты. | [Запись](http://127.0.0.1:4173/s/branch-1) · [Администратор](http://127.0.0.1:4173/admin) |
+| [client-demo/](client-demo/) | **Пример сайта клиента:** лендинг салона, изображения и публичные данные салона. Кнопки записи и регистрации ведут в VAS'. | [Сайт салона](http://127.0.0.1:4174/) |
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+В корне находятся только эта инструкция и средства совместного запуска. Демо-сайт не подключается к PostgreSQL напрямую.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+**Это закрытый архив:** в исходном SQL есть данные из предоставленной базы. Не загружайте архив или этот SQL в публичный репозиторий.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Запустить оба сайта на Windows
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Распакуйте весь архив. Нужны **Node.js 24 с npm** и запущенный **PostgreSQL 17** с расширением `btree_gist`. Для установки зависимостей при первом запуске нужен интернет. DBeaver можно использовать для просмотра базы, но он не заменяет сервер.
+2. **Без Docker:** подключение по умолчанию: `127.0.0.1:5432`, база `beauty_vas`, пользователь `postgres`. Если параметры другие, скопируйте [vas-service/.env.example](vas-service/.env.example) в `vas-service/.env` и укажите параметры сервера. **С Docker:** следуйте [инструкции](vas-service/Docker.md); файл Compose находится в `vas-service/`.
+3. Дважды щёлкните **START.cmd** в корне. Он установит недостающие зависимости, подготовит БД и откроет демо-сайт после старта VAS'. Если программа спросит пароль, введите пароль пользователя PostgreSQL, а не аккаунта сайта.
+4. На демо-сайте нажмите **«Записаться»**: откроется выбор услуги в VAS'. Не закрывайте окно, пока пользуетесь сайтами. Для остановки нажмите **Ctrl+C**.
 
-## Learn More
+**Обновляете старую версию?** Скопируйте прежний `vas/.env` в `vas-service/.env`, сохранив параметры PostgreSQL и SMTP. Подключайтесь к прежней базе; создавать новую или импортировать дамп поверх существующей не нужно. Если база в Docker, сохраните прежнее имя проекта Compose, чтобы подключить существующий том. Не удаляйте том с данными.
 
-To learn more about Next.js, take a look at the following resources:
+## Повторная запись и напоминания
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+В «Моих записях» можно повторить визит у тех же мастеров и подключить Telegram. Напоминания по почте используют существующий SMTP.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+При обновлении сохраните свой `vas-service/.env` и запустите `START.cmd`. На хостинге перед запуском выполните `npm run db:init` в папке `vas-service`. [Порядок обновления, сроки напоминаний и подключение бота](vas-service/docs/REMINDERS.md).
 
-## Deploy on Vercel
+## Отдельный запуск и настройка
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- [Сервис VAS': запуск, сборка и тесты](vas-service/README.md)
+- [Демо-сайт: самостоятельный запуск и адрес сервиса](client-demo/README.md)
+- **SETUP-MAIL.cmd** — настройка Mail.ru для активации аккаунта по ссылке и карточек визита.
+- [Карта кода](vas-service/docs/PROJECT-STRUCTURE.md) · [БД и DBeaver](vas-service/docs/DATABASE.md) · [Почта](vas-service/docs/EMAIL.md)
+- Администратора создаёт **ADD-ADMIN.cmd** в корне. [Роли и запись](vas-service/docs/BOOKING.md)
+- Файлы `.env`, приватные дампы и рабочие данные не публикуйте.

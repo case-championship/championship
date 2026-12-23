@@ -1,0 +1,97 @@
+@media(min-width:851px) and (max-height:840px){
+  .panel{padding-top:30px;padding-bottom:30px}
+  .top{margin-bottom:20px}
+  .tabs{margin:19px 0 12px}
+  footer{margin-top:10px;padding-top:20px}
+}
+@media(min-width:851px) and (max-width:1060px){
+  #root{padding:3vw}
+  .booking{grid-template-columns:37% 63%}
+  .panel{padding-left:32px;padding-right:32px}
+  .tabs button{padding:10px 14px}
+  .service{gap:12px}
+  aside{padding-left:8%;padding-right:6%}
+  .caption p{font-size:.86rem}
+}
+@media(max-width:850px){
+  #root{padding:24px 4vw}
+  .booking{width:min(638px,100%);height:auto;grid-template-columns:100%;overflow:visible}
+  aside{border-radius:26px 26px 0 0;overflow:hidden}
+  aside{height:185px;padding:22px 30px}
+  aside:before{background-position:66% 39%;background-size:75% auto;mask-image:linear-gradient(to right,transparent 25%,black 68%)}
+  aside:after{background:linear-gradient(90deg,#2c1f17bf,transparent 85%),linear-gradient(180deg,#21130844,transparent 40%,#140e0844)}
+  .wordmark{font-size:1.9rem;gap:10px;max-width:70%}
+  .mark{width:31px}
+  .caption h2{font-size:1.9rem;margin-bottom:12px}
+  .caption p{font-size:.88rem;margin-top:6px;gap:8px}
+  .caption svg{width:15px;height:15px}
+  aside .account{display:flex;position:absolute;top:23px;right:25px;padding:6px 12px;border-radius:30px;background:#28221e70;backdrop-filter:blur(8px)}
+  .top .account:not(.logout){display:none}
+  .panel{min-height:570px;padding:22px 30px 28px}
+  .top{margin-bottom:12px}
+  .tabs{margin:18px 0 12px}
+  .service{min-height:75px}
+  .list{max-height:none}
+  .scroll{overflow:visible}
+  footer{position:sticky;bottom:0;background:white;z-index:1;margin:10px -8px -12px;padding:16px 8px max(16px,env(safe-area-inset-bottom))}
+  .times{min-height:280px}
+  .dashboard .tools{flex-wrap:wrap}
+}
+@media(max-width:580px){
+  body{background:white}
+  #root{padding:0;display:block}
+  .booking,.dashboard{border-radius:0;box-shadow:none;overflow:visible;width:100%;min-height:100dvh}
+  .booking{grid-template-rows:auto 1fr}
+  aside{padding:19px 20px;height:auto;min-height:161px;gap:22px;border-radius:0}
+  aside:before{background-size:86% auto;background-position:right 42%}
+  aside .account{right:17px;top:16px;font-size:.85rem}
+  .wordmark,header .wordmark{font-size:1.7rem}
+  .mark{width:29px}
+  .caption h2{font-size:1.75rem;margin-bottom:9px}
+  .caption p{font-size:.81rem}
+  .panel{padding:15px 20px 0;min-height:0}
+  h1{font-size:1.66rem}
+  .progress span{font-size:.77rem}
+  .dashes i{width:20px}
+  .tabs{margin:15px -20px 9px;padding:0 20px;gap:6px}
+  .tabs button{font-size:.86rem;padding:9px 13px}
+  .service{gap:10px;min-height:73px;padding:10px 0}
+  .serviceIcon,.avatar{width:39px;height:39px}
+  .serviceIcon svg{width:21px;height:21px}
+  .name,.price{font-size:.94rem}
+  .price{font-size:.89rem}
+  small{font-size:.82rem}
+  .add{margin:0;width:29px;height:29px}
+  footer{margin:7px -20px 0;padding:14px 20px max(14px,env(safe-area-inset-bottom));box-shadow:0 -8px 13px #ffffff90}
+  .totals>div{font-size:.84rem;gap:4px;flex-wrap:wrap}
+  .totals b{font-size:1.1rem}
+  .totals span{margin:0 3px}
+  .totals small{font-size:.78rem}
+  .primary{font-size:.925rem;min-height:48px;padding:11px 18px}
+  .master{padding:12px 9px;gap:9px}
+  .days,.hours,.weekdays{gap:5px}
+  .days button,.hours button{font-size:.86rem;border-radius:10px}
+  .hours{grid-template-columns:repeat(4,1fr)}
+  .days b{font-size:1rem}
+  .sheet{padding:22px}
+  .tariff{grid-template-columns:1fr 70px 60px;gap:5px;font-size:.84rem}
+  .dashboard{padding:0 20px}
+  header{padding:22px 0}
+  header .wordmark{max-width:48%}
+  .dashBody{padding:4px 0 30px}
+  .tools{margin:18px 0 12px}
+  .tools>*{width:100%;max-width:none;flex-basis:100%}
+  .identity{gap:5px;font-size:.88rem;min-width:0;overflow-wrap:anywhere}
+  .success,.history,.review{padding-bottom:18px}
+  .row{gap:8px}
+}
+@media(max-width:380px){
+  .service{gap:7px}
+  .price{font-size:.84rem}
+  .serviceIcon{width:34px;height:34px}
+  .primary{padding:10px 14px}
+  footer{gap:7px}
+  .totals>div{white-space:normal}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+

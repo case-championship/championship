@@ -1,0 +1,106 @@
+/* Family booking uses the same service flow, but shows one appointment per participant. */
+.vas-family-modes{display:flex;align-items:stretch;gap:3px;flex:none;border-radius:13px;border:1px solid var(--line);background:var(--soft);padding:3px;width:max-content;max-width:100%;margin:0 0 15px}
+.vas-family-modes button{min-height:34px;padding:4px 13px;border-radius:10px;font-weight:550;font-size:.88rem}
+.vas-family-modes .selected{background:white;color:var(--ink);box-shadow:0 1px 5px #34281720}
+.vas-family-form,.vas-family-results,.vas-family-review{padding:0 4px 10px 0}
+.vas-family-controls{display:flex;align-items:end;flex-wrap:wrap;gap:14px;margin:17px 0 8px}
+.vas-family-controls label,.vas-family-member label,.vas-family-day{display:grid;min-width:0;gap:4px;font-size:.84rem;font-weight:550}
+.vas-family-controls .checkbox{align-self:center}
+.vas-family-member{margin:12px 0 0;border:1px solid var(--line);border-radius:13px;padding:9px 13px 15px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;min-width:0}
+.vas-family-member legend{font-weight:600;background:white;padding:0 6px}
+.vas-family-explain{color:var(--dim);font-size:.85rem;line-height:1.45;margin:8px 0;grid-column:1/-1}
+.vas-family-results,.vas-family-review{padding-top:10px}
+.vas-family-day{margin:10px 0;max-width:360px}
+.vas-family-times{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:15px;max-height:144px;overflow-y:auto;padding:3px}
+.vas-family-times button,.vas-released button{padding:8px 10px;min-height:36px;border-radius:10px;border:1px solid var(--line);font-size:.88rem}
+.vas-family-times button i{border-radius:50%;width:7px;height:7px;background:#a5791f}
+.vas-family-nearest{font-size:.88rem;font-weight:550;color:#68512c;min-height:34px;text-align:left;text-decoration:underline;text-underline-offset:3px}
+.vas-family-subhead{font-size:1.03rem;margin:10px 0 0}
+.vas-family-plan>div{display:grid;grid-template-columns:minmax(58px,.6fr) minmax(0,2fr);align-items:baseline;gap:14px;padding:10px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.vas-family-plan>div>span{font-size:.84rem;color:var(--dim)}
+.vas-family-plan b{font-size:.96rem}
+.vas-family-plan small{margin-top:2px}
+.vas-family-note{padding:3px 0;color:#745a22;line-height:1.45}
+.vas-family-history-actions{justify-content:flex-end;align-items:flex-end;flex-wrap:wrap;gap:6px 12px}
+.vas-family-success{padding-top:4px}
+.vas-family-success .visit{width:100%;text-align:left}
+.vas-released{flex:none;padding:9px 11px;background:#f8f2de;border-radius:11px;margin:7px 0}
+.vas-released strong{font-size:.8rem;color:#6b542d}
+.vas-released>div{display:flex;gap:6px;flex-wrap:wrap;margin-top:3px}
+.vas-released button{min-height:30px;background:white;border-color:#e4d7b2;padding:4px 8px;font-size:.8rem}
+@media(max-width:600px){.vas-family-modes{margin:0 0 9px}.vas-family-modes button{min-height:36px}.vas-family-member{grid-template-columns:minmax(0,1fr)}.vas-family-history-actions{width:100%;justify-content:flex-start}.visit:has(.vas-family-history-actions)>.flex{flex-wrap:wrap}.vas-family-times{max-height:150px}.vas-family-book footer .primary{max-width:72%;white-space:normal}}
+
+/* A calmer family flow: quieter dividers, fewer frames, more room for the actual choices. */
+.vas-family-book{grid-template-columns:34% 66%}
+.vas-family-book .panel{padding:clamp(23px,3.8vh,38px) clamp(24px,3.7vw,50px) clamp(20px,3vh,32px)}
+.vas-family-book .top{margin-bottom:13px}
+.vas-family-book .vas-family-modes{width:100%;margin-bottom:17px;border-radius:12px;border-color:#e9e7e2;background:#f6f5f2;padding:3px;gap:3px}
+.vas-family-book .vas-family-modes button{flex:1;min-width:0;min-height:38px;white-space:nowrap;padding:6px 6px;font-size:.9rem;color:#6b665e;font-weight:550;border-radius:9px}
+.vas-family-book .vas-family-modes .selected{color:#282724;background:#fff;box-shadow:0 1px 3px #28272414}
+.vas-family-heading{flex:none;margin-bottom:15px}
+.vas-family-heading h1{font-size:clamp(1.62rem,2.4vw,2rem);letter-spacing:-.04em}
+.vas-family-heading p{margin-top:5px;font-size:.9rem;color:var(--dim);line-height:1.35}
+.vas-family-book .vas-family-form,.vas-family-book .vas-family-results,.vas-family-book .vas-family-review{padding:0 2px 6px 0}
+.vas-family-book .vas-family-controls{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 15px;padding:12px 13px;background:#f7f6f3;border-radius:12px;flex-wrap:nowrap}
+.vas-family-book .vas-family-controls .vas-family-count{display:flex;flex-direction:column;justify-content:center;gap:4px;flex:0 0 auto;font-size:.8rem;color:var(--dim)}
+.vas-family-book .vas-family-count select{width:76px;min-height:36px;padding:6px 28px 6px 10px;border-color:#dedbd4;border-radius:8px;font-size:.95rem;background-color:#fff}
+.vas-family-book .vas-family-together{display:flex;align-items:center;gap:9px;text-align:right;cursor:pointer;font-size:.91rem;line-height:1.25;color:var(--ink)}
+.vas-family-book .vas-family-together small{font-size:.77rem;line-height:1.25;margin-top:3px}
+.vas-family-book .vas-family-together input{appearance:none;display:block;width:40px;height:24px;padding:0;min-width:40px;margin:0;border:1px solid #d5d0c8;border-radius:14px;background:#dedbd6;position:relative;cursor:pointer;transition:background .16s ease,border-color .16s ease;flex:none}
+.vas-family-book .vas-family-together input:before{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;background:#fff;border-radius:50%;box-shadow:0 1px 2px #28272421;transition:transform .16s ease}
+.vas-family-book .vas-family-together input:checked{background:#cbb276;border-color:#cbb276}.vas-family-book .vas-family-together input:checked:before{transform:translateX(16px)}
+.vas-family-book .vas-family-members{display:flex;flex-direction:column;gap:0;border-top:1px solid var(--line)}
+.vas-family-book .vas-family-member{margin:0;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:0 0 13px;gap:10px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);min-width:0;align-items:start}
+.vas-family-book .vas-family-member legend{font-size:1rem;font-weight:620;padding:12px 0 8px;line-height:1.2;color:var(--ink);background:transparent;float:left;width:100%;grid-column:1/-1}
+.vas-family-book .vas-family-member label,.vas-family-book .vas-family-day{font-size:.78rem;color:#655f56;font-weight:550;gap:4px}
+.vas-family-book .vas-family-member select,.vas-family-book .vas-family-day select{min-height:40px;border-radius:9px;border-color:#e1ded8;padding:8px 30px 8px 11px;font-size:.91rem;background-size:5px 5px,5px 5px;background-position:calc(100% - 17px) 52%,calc(100% - 12px) 52%}
+.vas-family-book .vas-family-member select:disabled{background-color:#f8f7f5;color:#88827a;border-color:#eeebe6}
+.vas-family-book .vas-family-explain{margin:2px 0 0;padding:7px 9px;border-radius:8px;background:#f8f5ed;color:#6f5c35;font-size:.8rem}
+.vas-family-book .vas-released{padding:10px 12px;margin:0 0 13px;background:#f8f6ee;border:1px solid #eae4d3;border-radius:10px}
+.vas-family-book .vas-released strong{font-size:.8rem;color:#6d5e36}.vas-family-book .vas-released>div{gap:6px;margin-top:6px}
+.vas-family-book .vas-released button{min-height:31px;border-radius:8px;border-color:#e7dfca;background:#fff;font-size:.84rem}
+.vas-family-book .vas-family-date-row{display:flex;align-items:end;justify-content:space-between;gap:13px;margin:0 0 11px}
+.vas-family-book .vas-family-day{min-width:0;margin:0;max-width:none;flex:1}
+.vas-family-book .vas-family-nearest{text-decoration:none;min-height:40px;padding:6px 10px;display:grid;gap:1px;border-radius:9px;color:#66572e;text-align:right;line-height:1.18;background:#f7f5ef;font-size:.8rem;flex:none}
+.vas-family-book .vas-family-nearest>span{font-size:.72rem;font-weight:400}.vas-family-book .vas-family-nearest b{font-weight:550}
+.vas-family-book .vas-family-times{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px;max-height:160px;margin-bottom:12px;padding:2px;overflow:auto}
+.vas-family-book .vas-family-times button{min-height:35px;padding:6px 4px;border-radius:8px;border-color:#e8e4de;font-size:.86rem}.vas-family-book .vas-family-times button.current{border-color:var(--ink)}
+.vas-family-book .vas-family-times button:not(.current):hover{background:#f7f5ef}
+.vas-family-book .vas-family-summary{padding:12px 13px 3px;background:#f9f8f5;border-radius:12px}.vas-family-book .vas-family-subhead{font-size:.86rem;font-weight:600;letter-spacing:0;margin:0 0 3px;color:#645e55}
+.vas-family-book .vas-family-plan>div{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.vas-family-book .vas-family-plan>div:last-child{border-bottom:0}.vas-family-book .vas-family-plan-main{display:grid;gap:1px;min-width:0}.vas-family-book .vas-family-plan-main span{font-size:.75rem;color:#746e65}.vas-family-book .vas-family-plan b{font-size:.89rem;line-height:1.2}.vas-family-book .vas-family-plan small{margin:2px 0 0;font-size:.8rem}.vas-family-book .vas-family-plan-meta{text-align:right;white-space:nowrap;display:grid;gap:2px}
+.vas-family-book .vas-family-review-date{display:flex;align-items:center;gap:10px;padding:13px 14px;background:#f7f5ef;border-radius:10px;margin-bottom:5px;color:#4e4738}.vas-family-book .vas-family-review-date small{font-size:.81rem;margin:3px 0 0}.vas-family-book .vas-family-review-date b{font-size:.95rem}
+.vas-family-book footer{margin-top:9px;padding-top:13px}.vas-family-book footer .totals b{font-size:1.15rem}.vas-family-book footer .primary{min-height:46px;padding:10px 20px;font-size:.93rem}
+@media(max-width:850px){.vas-family-book{grid-template-columns:1fr}.vas-family-book .panel{padding:20px 20px 21px}.vas-family-heading{margin-bottom:12px}.vas-family-book .vas-family-modes{margin-bottom:13px}}
+@media(max-width:520px){.vas-family-book .panel{padding:17px 17px 20px}.vas-family-book .top{margin-bottom:10px}.vas-family-heading h1{font-size:1.48rem}.vas-family-heading p{font-size:.85rem}.vas-family-book .vas-family-controls{padding:10px 11px;margin-bottom:12px}.vas-family-book .vas-family-member{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding-bottom:11px}.vas-family-book .vas-family-member legend{font-size:.96rem;padding:11px 0 7px}.vas-family-book .vas-family-member select{font-size:.86rem;padding-left:9px}.vas-family-book .vas-family-date-row{gap:7px}.vas-family-book .vas-family-nearest{padding:6px 7px;font-size:.72rem}.vas-family-book .vas-family-summary{padding:10px 11px 2px}.vas-family-book footer .primary{max-width:70%;padding:10px 14px;font-size:.88rem}.vas-family-book .vas-family-plan-meta b{font-size:.83rem}}
+@media(max-width:350px){.vas-family-book .panel{padding-inline:13px}.vas-family-book .vas-family-together{font-size:.85rem}.vas-family-book .vas-family-together small{font-size:.72rem}.vas-family-book .vas-family-modes button{font-size:.83rem}.vas-family-book .vas-family-date-row{align-items:stretch;flex-direction:column}.vas-family-book .vas-family-nearest{text-align:left;justify-content:start}}
+/* Keep the sticky action bar within the new panel gutters on narrow screens. */
+@media(max-width:580px){.vas-family-book footer{margin-inline:-17px;padding-inline:17px}}
+@media(min-width:521px) and (max-width:580px){.vas-family-book footer{margin-inline:-20px;padding-inline:20px}}
+@media(max-width:420px){.vas-family-book .vas-family-member{grid-template-columns:1fr;gap:6px;padding-bottom:10px}.vas-family-book .vas-family-member label{grid-template-columns:56px minmax(0,1fr);align-items:center;font-size:.81rem}.vas-family-book .vas-family-member select{min-height:37px}.vas-family-book .vas-family-member legend{padding:9px 0 6px}.vas-family-book .vas-family-together{text-align:left}.vas-family-book .vas-family-controls{margin-bottom:10px}}
+@media(max-width:350px){.vas-family-book footer{margin-inline:-13px;padding-inline:13px}}
+.vas-family-book .vas-family-plan-title{display:flex;flex-wrap:wrap;gap:3px 8px;align-items:baseline;line-height:1.3}
+.vas-family-book .vas-family-plan-title>span{font-size:.77rem;white-space:nowrap}
+.vas-family-book .vas-family-plan-title>b{min-width:0;overflow-wrap:anywhere}
+.vas-family-book .vas-family-plan>div{padding-block:8px}
+
+
+/* Compact participant count and child controls, in the same booking palette. */
+.vas-family-book .vas-family-controls .vas-family-slider{flex:1 1 146px;width:min(205px,100%);max-width:215px;min-width:119px;gap:2px;color:var(--dim)}
+.vas-family-count-label{display:flex;justify-content:space-between;align-items:center;font-size:.81rem;line-height:1.25}
+.vas-family-count-label strong{font-size:.92rem;font-weight:650;line-height:1.4;padding:1px 9px;border-radius:6px;color:#43391f;background:#fff;border:1px solid #e8e2d4}
+.vas-family-book .vas-family-slider input[type=range]{appearance:none;-webkit-appearance:none;display:block;width:100%;min-width:0;height:24px;padding:0;margin:0;border:0;border-radius:0;background:transparent;cursor:pointer;accent-color:#b89d5d}
+.vas-family-book .vas-family-slider input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:99px;background:linear-gradient(to right,#cbb276 0%,#cbb276 var(--count-progress),#e2ded6 var(--count-progress),#e2ded6 100%)}
+.vas-family-book .vas-family-slider input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border:2px solid #fff;background:#b89d5d;border-radius:50%;margin-top:-6.5px;box-shadow:0 1px 4px #4d381b30}
+.vas-family-book .vas-family-slider input[type=range]::-moz-range-track{height:5px;border-radius:99px;background:#e2ded6}
+.vas-family-book .vas-family-slider input[type=range]::-moz-range-progress{height:5px;border-radius:99px;background:#cbb276}
+.vas-family-book .vas-family-slider input[type=range]::-moz-range-thumb{width:15px;height:15px;border:2px solid #fff;border-radius:50%;background:#b89d5d;box-shadow:0 1px 4px #4d381b30}
+.vas-family-book .vas-family-slider input[type=range]:disabled{opacity:.55;cursor:default}
+.vas-family-book .vas-family-slider input[type=range]:focus-visible{outline:2px solid #9c7320;outline-offset:2px;border-radius:5px}
+.vas-family-range-labels{display:flex;justify-content:space-between;line-height:1;padding:0 5px;color:#8a8275;font-size:.72rem}
+.vas-family-range-labels .current{font-weight:650;color:#5e4d27}
+.vas-family-book .vas-family-kids-actions{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0 3px;flex-wrap:wrap}
+.vas-family-book .vas-family-add-child{min-height:38px;display:inline-flex;gap:7px;align-items:center;justify-content:center;padding:8px 13px;border:1px solid #e3d8bd;border-radius:9px;font-size:.87rem;font-weight:570;background:#f8f6ef;color:#705c31;line-height:1.2}
+.vas-family-book .vas-family-add-child:hover:not(:disabled){background:#f4ecd8;border-color:#cfba82}.vas-family-book .vas-family-add-child:disabled{opacity:.45}
+.vas-family-book .vas-family-remove-child{font-size:.83rem;color:#756c5b;min-height:36px;padding:6px 0;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:420px){.vas-family-book .vas-family-controls .vas-family-slider{max-width:174px}.vas-family-book .vas-family-kids-actions{gap:7px 10px}.vas-family-book .vas-family-add-child{font-size:.82rem}}
