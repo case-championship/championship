@@ -25,6 +25,7 @@ type Service = { id: number; name: string; duration_minutes: number; price_cents
 type Link = { master_id: number; service_id: number };
 type Order = {
   id: number;
+  booking_id?: string | null;
   datetime: string;
   status: string;
   customer_name: string;
@@ -164,22 +165,42 @@ export default function DashboardPage() {
     );
   }
 
-  async function cancelOrder(orderId: number) {
+  async function cancelOrder(orderIds: number[]) {
     if (!token) return;
     if (!confirm("Отменить эту запись?")) return;
-    const res = await fetch(`/api/orders/${orderId}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ action: "cancel" }),
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      setError(data.error || "Не удалось отменить запись");
-      return;
+    for (const orderId of orderIds) {
+      const res = await fetch(`/api/orders/${orderId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ action: "cancel" }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.error || "Не удалось отменить запись");
+        return;
+      }
     }
-    setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, status: "cancelled" } : o)));
+    setOrders((prev) => prev.map((o) => (orderIds.includes(o.id) ? { ...o, status: "cancelled" } : o)));
     flash("Запись отменена");
   }
+
+  const groupedOrders = (() => {
+    const map = new Map<string, { key: string; datetime: string; status: string; customer_name: string; customer_phone: string; master_name: string; services: {name:string; duration_minutes:number; price_cents:number}[]; total_price_cents:number; total_duration_minutes:number; order_ids:number[] }>();
+    for (const o of orders) {
+      const key = o.booking_id || `single-${o.id}`;
+      const g = map.get(key);
+      if (!g) {
+        map.set(key, { key, datetime: o.datetime, status: o.status, customer_name: o.customer_name, customer_phone: o.customer_phone, master_name: o.master_name, services: [{name:o.service_name,duration_minutes:o.duration_minutes,price_cents:o.price_cents}], total_price_cents:o.price_cents, total_duration_minutes:o.duration_minutes, order_ids:[o.id] });
+      } else {
+        g.services.push({name:o.service_name,duration_minutes:o.duration_minutes,price_cents:o.price_cents});
+        g.total_price_cents += o.price_cents;
+        g.total_duration_minutes += o.duration_minutes;
+        g.order_ids.push(o.id);
+        if (g.status !== 'booked' && o.status === 'booked') g.status = 'booked';
+      }
+    }
+    return Array.from(map.values()).sort((a,b)=>+new Date(b.datetime)-+new Date(a.datetime));
+  })();
 
   function signOut() {
     localStorage.removeItem("bb_token");
@@ -427,9 +448,9 @@ export default function DashboardPage() {
           <div className="mb-4 flex items-center gap-2">
             <CalendarClock size={18} className="text-[#8a827c]" />
             <h2 className="text-base font-semibold text-[#1f1a17]">Последние записи</h2>
-            <span className="ml-auto rounded-full bg-[#f5f2ef] px-2 py-0.5 text-xs text-[#6b625c]">{orders.length}</span>
+            <span className="ml-auto rounded-full bg-[#f5f2ef] px-2 py-0.5 text-xs text-[#6b625c]">{groupedOrders.length}</span>
           </div>
-          {orders.length === 0 ? (
+          {groupedOrders.length === 0 ? (
             <p className="text-sm text-[#8a827c] py-6 text-center">Записей пока нет. Когда клиенты запишутся по вашей ссылке, они появятся здесь.</p>
           ) : (
             <div className="overflow-x-auto">
@@ -446,19 +467,19 @@ export default function DashboardPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {orders.map((o) => (
-                    <tr key={o.id} className="border-b border-[#f5f2ef] last:border-0 align-top">
+                  {groupedOrders.map((o) => (
+                    <tr key={o.key} className="border-b border-[#f5f2ef] last:border-0 align-top">
                       <td className="py-3 pr-3 whitespace-nowrap text-[#1f1a17]">{fmtDate(o.datetime)}</td>
                       <td className="py-3 pr-3">
                         <div className="text-[#1f1a17]">{o.customer_name}</div>
                         <div className="text-xs text-[#8a827c]">{o.customer_phone}</div>
                       </td>
                       <td className="py-3 pr-3 text-[#3d3733]">
-                        {o.service_name}
-                        <span className="text-[#8a827c]"> · {o.duration_minutes} мин</span>
+                        <div>{o.services.map((s) => s.name).join(", ")}</div>
+                        <div className="text-[#8a827c]">{o.total_duration_minutes} мин</div>
                       </td>
                       <td className="py-3 pr-3 text-[#3d3733]">{o.master_name}</td>
-                      <td className="py-3 pr-3 text-[#3d3733]">{fmtPrice(o.price_cents)}</td>
+                      <td className="py-3 pr-3 text-[#3d3733]">{fmtPrice(o.total_price_cents)}</td>
                       <td className="py-3 pr-3">
                         <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${
                           o.status === "cancelled"
@@ -471,7 +492,7 @@ export default function DashboardPage() {
                       <td className="py-3">
                         {o.status === "booked" ? (
                           <button
-                            onClick={() => cancelOrder(o.id)}
+                            onClick={() => cancelOrder(o.order_ids)}
                             className="rounded-md border border-[#e7cfc9] px-2.5 py-1.5 text-xs font-medium text-[#c44b3f] hover:bg-[#fff7f6]"
                           >
                             Отменить

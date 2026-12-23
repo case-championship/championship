@@ -9,6 +9,7 @@ import { Scissors, Phone, CalendarClock, ArrowLeft, Search, AlertCircle } from "
 type Shop = { id: number; name: string; slug: string };
 type Order = {
   id: number;
+  booking_id?: string | null;
   datetime: string;
   status: string;
   customer_name: string;
@@ -79,21 +80,53 @@ function OrdersPageContent() {
     return status;
   }
 
-  async function cancelOrder(orderId: number) {
+  const grouped = useMemo(() => {
+    const map = new Map<string, { key: string; booking_id: string | null; datetime: string; status: string; master_name: string; services: {name:string; price_cents:number; duration_minutes:number}[]; total_price_cents:number; total_duration_minutes:number; order_ids:number[] }>();
+    for (const o of orders) {
+      const key = o.booking_id || `single-${o.id}`;
+      const g = map.get(key);
+      if (!g) {
+        map.set(key, {
+          key,
+          booking_id: o.booking_id ?? null,
+          datetime: o.datetime,
+          status: o.status,
+          master_name: o.master_name,
+          services: [{ name: o.service_name, price_cents: o.price_cents, duration_minutes: o.duration_minutes }],
+          total_price_cents: o.price_cents,
+          total_duration_minutes: o.duration_minutes,
+          order_ids: [o.id],
+        });
+      } else {
+        g.services.push({ name: o.service_name, price_cents: o.price_cents, duration_minutes: o.duration_minutes });
+        g.total_price_cents += o.price_cents;
+        g.total_duration_minutes += o.duration_minutes;
+        g.order_ids.push(o.id);
+        // if any booked keep booked, else cancelled
+        if (g.status !== "booked" && o.status === "booked") g.status = "booked";
+      }
+    }
+    return Array.from(map.values()).sort((a,b) => +new Date(b.datetime) - +new Date(a.datetime));
+  }, [orders]);
+
+  async function cancelBooking(orderIds: number[]) {
     const p = phone.trim();
     if (!p) return;
     if (!confirm("Отменить эту запись?")) return;
-    const res = await fetch(`/api/orders/${orderId}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "cancel", phone: p, slug }),
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      setError(data.error || "Не удалось отменить запись");
-      return;
+    setError("");
+    for (const orderId of orderIds) {
+      const res = await fetch(`/api/orders/${orderId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "cancel", phone: p, slug }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.error || "Не удалось отменить запись");
+        return;
+      }
     }
-    setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, status: "cancelled" } : o)));
+    setOrders((prev) => prev.map((o) => (orderIds.includes(o.id) ? { ...o, status: "cancelled" } : o)));
   }
 
   return (
@@ -161,7 +194,7 @@ function OrdersPageContent() {
         </section>
 
         <section className="mt-6 space-y-3">
-          {loadedFor && orders.length === 0 && !loading && !error && (
+          {loadedFor && grouped.length === 0 && !loading && !error && (
             <div className="rounded-2xl border border-dashed border-[#ddd6cf] bg-white p-8 text-center">
               <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-[#f5f2ef] text-[#8a827c]">
                 <CalendarClock size={20} />
@@ -173,34 +206,34 @@ function OrdersPageContent() {
             </div>
           )}
 
-          {orders.map((o) => (
-            <div key={o.id} className="rounded-2xl border border-[#e8e2dc] bg-white p-5">
+          {grouped.map((g) => (
+            <div key={g.key} className="rounded-2xl border border-[#e8e2dc] bg-white p-5">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div>
-                  <div className="text-base font-semibold text-[#1f1a17]">{o.service_name}</div>
+                  <div className="text-base font-semibold text-[#1f1a17]">{g.services.map((s) => s.name).join(", ")}</div>
                   <div className="mt-1 text-sm text-[#6b625c]">
-                    Мастер: <span className="text-[#3d3733]">{o.master_name}</span>
+                    Мастер: <span className="text-[#3d3733]">{g.master_name}</span>
                   </div>
                   <div className="mt-1 text-sm text-[#6b625c]">
-                    Когда: <span className="text-[#3d3733]">{fmtDate(o.datetime)}</span>
+                    Когда: <span className="text-[#3d3733]">{fmtDate(g.datetime)}</span>
                   </div>
                   <div className="mt-1 text-sm text-[#6b625c]">
-                    Длительность: <span className="text-[#3d3733]">{o.duration_minutes} мин</span>
+                    Длительность: <span className="text-[#3d3733]">{g.total_duration_minutes} мин</span>
                   </div>
                 </div>
                 <div className="flex items-start justify-between gap-4 sm:flex-col sm:items-end">
                   <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${
-                    o.status === "cancelled"
+                    g.status === "cancelled"
                       ? "bg-[#fbf0ef] text-[#c44b3f]"
                       : "bg-[#ecf7ee] text-[#2f7a45]"
                   }`}>
-                    {statusLabel(o.status)}
+                    {statusLabel(g.status)}
                   </span>
-                  <div className="text-sm font-semibold text-[#1f1a17]">{fmtPrice(o.price_cents)}</div>
-                  {o.status === "booked" && (
+                  <div className="text-sm font-semibold text-[#1f1a17]">{fmtPrice(g.total_price_cents)}</div>
+                  {g.status === "booked" && (
                     <button
-                      onClick={() => cancelOrder(o.id)}
-                      className="rounded-lg border border-[#e7cfc9] px-3 py-1.5 text-xs font-medium text-[#c44b3f] hover:bg-[#fff7f6]"
+                      onClick={() => cancelBooking(g.order_ids)}
+                      className="rounded-lg border border-[#e7cfc9] px-3 py-1.5 text-nowrap text-xs font-medium text-[#c44b3f] hover:bg-[#fff7f6]"
                     >
                       Отменить запись
                     </button>

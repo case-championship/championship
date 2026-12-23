@@ -18,7 +18,7 @@ export async function GET(
 
   const orders = db
     .prepare(
-      `SELECT o.id, o.datetime, o.status,
+      `SELECT o.id, o.booking_id, o.datetime, o.status,
               c.name as customer_name, c.phone as customer_phone,
               m.name as master_name, s.name as service_name, s.price_cents, s.duration_minutes
        FROM orders o
@@ -26,8 +26,8 @@ export async function GET(
        JOIN masters m ON m.id = o.master_id
        JOIN services s ON s.id = o.service_id
        WHERE o.shop_id = ? AND c.phone = ?
-       ORDER BY o.datetime DESC
-       LIMIT 100`
+       ORDER BY o.datetime DESC, o.id DESC
+       LIMIT 200`
     )
     .all(shop.id, phone);
 

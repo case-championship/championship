@@ -21,7 +21,7 @@ function BookingPageContent() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const [serviceId, setServiceId] = useState<number | null>(null);
+  const [serviceIds, setServiceIds] = useState<number[]>([]);
   const [masterId, setMasterId] = useState<number | null>(null);
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
@@ -29,7 +29,7 @@ function BookingPageContent() {
   const [phone, setPhone] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
-  const [success, setSuccess] = useState<{ when: string; service: string; master: string } | null>(null);
+  const [success, setSuccess] = useState<{ when: string; services: string[]; master: string; totalPrice: number; totalDuration: number } | null>(null);
 
   useEffect(() => {
     async function load() {
@@ -52,13 +52,19 @@ function BookingPageContent() {
   }, [slug]);
 
   const availableMasters = useMemo(() => {
-    if (!serviceId) return [];
-    const allowed = new Set(links.filter((l) => l.service_id === serviceId).map((l) => l.master_id));
-    return masters.filter((m) => allowed.has(m.id));
-  }, [serviceId, links, masters]);
+    if (serviceIds.length === 0) return [];
+    return masters.filter((m) =>
+      serviceIds.every((sid) => links.some((l) => l.master_id === m.id && l.service_id === sid))
+    );
+  }, [serviceIds, links, masters]);
 
-  const selectedService = services.find((s) => s.id === serviceId);
+  const selectedServices = useMemo(
+    () => services.filter((s) => serviceIds.includes(s.id)),
+    [services, serviceIds]
+  );
   const selectedMaster = masters.find((m) => m.id === masterId);
+  const totalPrice = selectedServices.reduce((sum, s) => sum + s.price_cents, 0);
+  const totalDuration = selectedServices.reduce((sum, s) => sum + s.duration_minutes, 0);
 
   // default date = today
   useEffect(() => {
@@ -69,17 +75,24 @@ function BookingPageContent() {
     }
   }, [date]);
 
-  // reset master if it no longer fits
+  // reset master if it no longer fits; auto-select if only one option
   useEffect(() => {
     if (masterId && !availableMasters.some((m) => m.id === masterId)) {
       setMasterId(null);
     }
+    if (!masterId && availableMasters.length === 1) {
+      setMasterId(availableMasters[0].id);
+    }
   }, [masterId, availableMasters]);
+
+  function toggleService(id: number) {
+    setServiceIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setSubmitError("");
-    if (!serviceId || !masterId || !date || !time || !name.trim() || !phone.trim()) {
+    if (serviceIds.length === 0 || !masterId || !date || !time || !name.trim() || !phone.trim()) {
       setSubmitError("Пожалуйста, заполните все поля.");
       return;
     }
@@ -100,7 +113,7 @@ function BookingPageContent() {
         body: JSON.stringify({
           slug,
           master_id: masterId,
-          service_id: serviceId,
+          service_ids: serviceIds,
           datetime: datetime.toISOString(),
           customer_name: name.trim(),
           customer_phone: phone.trim(),
@@ -111,8 +124,10 @@ function BookingPageContent() {
       localStorage.setItem(`bb_customer_phone_${slug}`, phone.trim());
       setSuccess({
         when: datetime.toLocaleString("ru-RU", { dateStyle: "full", timeStyle: "short" }),
-        service: selectedService?.name || "Услуга",
+        services: selectedServices.map((s) => s.name),
         master: selectedMaster?.name || "Мастер",
+        totalPrice,
+        totalDuration,
       });
     } catch (err: unknown) {
       setSubmitError(err instanceof Error ? err.message : "Не удалось записаться");
@@ -159,7 +174,7 @@ function BookingPageContent() {
             Ваша запись в <span className="font-medium text-[#3d3733]">{shop.name}</span> подтверждена.
           </p>
           <div className="mt-6 space-y-2 rounded-xl bg-[#faf8f6] p-4 text-left text-sm">
-            <div className="flex justify-between gap-4"><span className="text-[#8a827c]">Услуга</span><span className="font-medium text-[#1f1a17]">{success.service}</span></div>
+            <div className="flex justify-between gap-4"><span className="text-[#8a827c]">Услуги</span><span className="font-medium text-[#1f1a17] text-right">{success.services.join(", ")}</span></div>
             <div className="flex justify-between gap-4"><span className="text-[#8a827c]">Мастер</span><span className="font-medium text-[#1f1a17]">{success.master}</span></div>
             <div className="flex justify-between gap-4"><span className="text-[#8a827c]">Когда</span><span className="font-medium text-[#1f1a17]">{success.when}</span></div>
           </div>
@@ -172,7 +187,7 @@ function BookingPageContent() {
               Посмотреть мои записи
             </Link>
             <button
-              onClick={() => { setSuccess(null); setServiceId(null); setMasterId(null); setTime(""); setName(""); setPhone(""); setSubmitError(""); }}
+              onClick={() => { setSuccess(null); setServiceIds([]); setMasterId(null); setTime(""); setName(""); setPhone(""); setSubmitError(""); }}
               className="text-sm font-medium text-[#1f1a17] underline underline-offset-4 hover:text-[#6b625c]"
             >
               Записаться ещё раз
@@ -198,7 +213,7 @@ function BookingPageContent() {
         <div className="mb-8">
           <p className="text-sm font-medium text-[#8a827c]">Запись в</p>
           <h1 className="mt-1 text-3xl font-semibold tracking-tight text-[#1f1a17] sm:text-4xl">{shop.name}</h1>
-          <p className="mt-2 text-sm text-[#6b625c]">Выберите услугу, мастера и удобное время.</p>
+          <p className="mt-2 text-sm text-[#6b625c]">Выберите услуги, мастера и удобное время.</p>
         </div>
 
         <div className="grid gap-8 lg:grid-cols-5">
@@ -207,8 +222,9 @@ function BookingPageContent() {
             <section>
               <h2 className="mb-3 text-sm font-semibold text-[#1f1a17]">
                 <span className="mr-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#1f1a17] text-xs text-white">1</span>
-                Выберите услугу
+                Выберите услуги
               </h2>
+              <p className="mb-3 text-xs text-[#8a827c]">Можно выбрать несколько услуг. Мы покажем только мастеров, которые выполняют все выбранные услуги.</p>
               {services.length === 0 ? (
                 <p className="rounded-xl border border-dashed border-[#ddd6cf] p-6 text-sm text-[#8a827c]">
                   Этот салон ещё не добавил услуги. Пожалуйста, загляните позже.
@@ -216,12 +232,12 @@ function BookingPageContent() {
               ) : (
                 <div className="grid gap-3 sm:grid-cols-2">
                   {services.map((s) => {
-                    const selected = s.id === serviceId;
+                    const selected = serviceIds.includes(s.id);
                     const hasMaster = links.some((l) => l.service_id === s.id);
                     return (
                       <button
                         key={s.id}
-                        onClick={() => setServiceId(s.id)}
+                        onClick={() => toggleService(s.id)}
                         disabled={!hasMaster}
                         className={`rounded-xl border p-4 text-left transition-all ${
                           selected
@@ -230,13 +246,18 @@ function BookingPageContent() {
                         } ${!hasMaster ? "opacity-50 cursor-not-allowed" : ""}`}
                       >
                         <div className="flex items-start justify-between gap-2">
-                          <span className="font-medium text-[#1f1a17]">{s.name}</span>
+                          <div className="flex items-start gap-2">
+                            <span className={`mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded border ${selected ? "border-[#1f1a17] bg-[#1f1a17] text-white" : "border-[#cfc6be] bg-white text-transparent"}`}>
+                              <Check size={10} />
+                            </span>
+                            <span className="font-medium text-[#1f1a17]">{s.name}</span>
+                          </div>
                           <span className="text-sm font-medium text-[#3d3733]">{fmtPrice(s.price_cents)}</span>
                         </div>
-                        <div className="mt-2 flex items-center gap-1 text-xs text-[#8a827c]">
+                        <div className="mt-2 flex items-center gap-1 text-xs text-[#8a827c] pl-6">
                           <Clock size={12} /> {s.duration_minutes} мин
                         </div>
-                        {!hasMaster && <div className="mt-2 text-xs text-[#b07a6f]">Мастер пока не назначен</div>}
+                        {!hasMaster && <div className="mt-2 text-xs text-[#b07a6f] pl-6">Мастер пока не назначен</div>}
                       </button>
                     );
                   })}
@@ -250,7 +271,7 @@ function BookingPageContent() {
                 <span className="mr-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#1f1a17] text-xs text-white">2</span>
                 Выберите мастера
               </h2>
-              {!serviceId ? (
+              {serviceIds.length === 0 ? (
                 <p className="text-sm text-[#8a827c]">Сначала выберите услугу, чтобы увидеть доступных мастеров.</p>
               ) : availableMasters.length === 0 ? (
                 <p className="text-sm text-[#8a827c]">Для этой услуги пока нет доступных мастеров.</p>
@@ -351,10 +372,11 @@ function BookingPageContent() {
               <div className="mt-5 rounded-xl bg-[#faf8f6] p-4 text-sm">
                 <div className="mb-2 text-xs font-medium uppercase tracking-wide text-[#8a827c]">Детали записи</div>
                 <div className="space-y-1.5">
-                  <div className="flex justify-between gap-3"><span className="text-[#6b625c]">Услуга</span><span className="text-[#1f1a17] font-medium">{selectedService?.name || "—"}</span></div>
+                  <div className="flex justify-between gap-3"><span className="text-[#6b625c]">Услуги</span><span className="text-[#1f1a17] font-medium text-right">{selectedServices.length ? selectedServices.map((s) => s.name).join(", ") : "—"}</span></div>
                   <div className="flex justify-between gap-3"><span className="text-[#6b625c]">Мастер</span><span className="text-[#1f1a17]">{selectedMaster?.name || "—"}</span></div>
-                  <div className="flex justify-between gap-3"><span className="text-[#6b625c]">Когда</span><span className="text-[#1f1a17]">{date && time ? `${date} at ${time}` : "—"}</span></div>
-                  <div className="flex justify-between gap-3 border-t border-[#e8e2dc] pt-2 mt-2"><span className="text-[#6b625c]">Стоимость</span><span className="text-[#1f1a17] font-semibold">{selectedService ? fmtPrice(selectedService.price_cents) : "—"}</span></div>
+                  <div className="flex justify-between gap-3"><span className="text-[#6b625c]">Когда</span><span className="text-[#1f1a17]">{date && time ? `${date} ${time}` : "—"}</span></div>
+                  <div className="flex justify-between gap-3"><span className="text-[#6b625c]">Длительность</span><span className="text-[#1f1a17]">{selectedServices.length ? `${totalDuration} мин` : "—"}</span></div>
+                  <div className="flex justify-between gap-3 border-t border-[#e8e2dc] pt-2 mt-2"><span className="text-[#6b625c]">Итого</span><span className="text-[#1f1a17] font-semibold">{selectedServices.length ? fmtPrice(totalPrice) : "—"}</span></div>
                 </div>
               </div>
 

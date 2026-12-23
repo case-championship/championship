@@ -75,6 +75,10 @@ function init(d: DatabaseSync) {
     CREATE INDEX IF NOT EXISTS idx_orders_shop ON orders(shop_id);
     CREATE INDEX IF NOT EXISTS idx_orders_master_dt ON orders(master_id, datetime);
   `);
+
+  // Migration: support multiple services in one booking
+  try { d.exec("ALTER TABLE orders ADD COLUMN booking_id TEXT;"); } catch {}
+  d.exec("CREATE INDEX IF NOT EXISTS idx_orders_booking ON orders(booking_id);");
 }
 
 export function uid(prefix = "") {
