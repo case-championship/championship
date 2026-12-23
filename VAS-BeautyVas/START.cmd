@@ -11,7 +11,8 @@ if errorlevel 1 (
 )
 if not exist "node_modules\pg\package.json" goto install
 if not exist "node_modules\bcryptjs\package.json" goto install
-if exist "node_modules\nodemailer\package.json" goto run
+if not exist "node_modules\nodemailer\package.json" goto install
+if exist "node_modules\express\package.json" goto run
 :install
   call npm.cmd ci --omit=dev --ignore-scripts --no-audit --no-fund
   if errorlevel 1 (
