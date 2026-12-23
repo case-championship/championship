@@ -7,7 +7,7 @@ import { request } from 'node:http';
 import { hash } from 'bcryptjs';
 
 import { createApp } from '../server/http/app.mjs';
-import { createSalonApp } from '../server/http/salon-app.mjs';
+import { createSalonApp } from '../../client-demo/server/app.mjs';
 import { createMailer } from '../server/email/mailer.mjs';
 import { fresh } from './postgres-fixture.mjs';
 import { childTeam } from './child-team-fixture.mjs';

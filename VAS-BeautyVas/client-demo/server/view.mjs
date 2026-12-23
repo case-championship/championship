@@ -1,5 +1,4 @@
-import { branchHours, branchMedia, branchPhoneHref } from '../../public/branch-info.mjs';
-import { cost } from '../../public/time.mjs';
+import { branchHours, branchMedia, branchPhoneHref, cost } from './display.mjs';
 
 function escapeHtml(value) {
   return String(value)

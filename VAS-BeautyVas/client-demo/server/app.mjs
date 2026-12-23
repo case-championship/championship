@@ -3,10 +3,10 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 
-import { salonEntry } from '../../public/entry.mjs';
-import { renderSalon } from './salon-view.mjs';
+import { salonEntry } from './entry.mjs';
+import { renderSalon } from './view.mjs';
 
-const defaultRoot = fileURLToPath(new URL('../../../salon/dist/', import.meta.url));
+const defaultRoot = fileURLToPath(new URL('../public/', import.meta.url));
 
 // The landing page publishes only these packaged files, not its containing directory.
 const assets = new Map([
@@ -41,10 +41,25 @@ function createServiceClient(serviceOrigin, fetchImpl) {
 
 export function createSalonApp({
   root = defaultRoot,
-  serviceOrigin = 'http://127.0.0.1:4173',
+  serviceOrigin = process.env.VAS_SERVICE_URL || 'http://127.0.0.1:4173',
   salonPort = 4174,
   fetchImpl = globalThis.fetch,
 } = {}) {
+  const upstream = new URL(serviceOrigin);
+  if (
+    !['http:', 'https:'].includes(upstream.protocol) ||
+    upstream.username ||
+    upstream.password ||
+    upstream.pathname !== '/' ||
+    upstream.search ||
+    upstream.hash
+  ) {
+    throw new Error(
+      'VAS_SERVICE_URL должен содержать только адрес HTTP(S) сервиса VAS без логина и пароля.',
+    );
+  }
+  serviceOrigin = upstream.origin;
+
   const app = express();
   const allowedHosts = new Set([`127.0.0.1:${salonPort}`, `localhost:${salonPort}`]);
   const request = createServiceClient(serviceOrigin, fetchImpl);

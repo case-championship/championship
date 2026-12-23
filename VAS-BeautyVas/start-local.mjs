@@ -1,51 +1,67 @@
 import { spawn } from 'node:child_process';
-import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { createSalonApp } from './vas/server/http/salon-app.mjs';
+import { createSalonApp } from './client-demo/server/app.mjs';
 
-const base = dirname(fileURLToPath(import.meta.url));
 const servicePort = 4173;
 const salonPort = 4174;
 const serviceOrigin = `http://127.0.0.1:${servicePort}`;
 const salonUrl = `http://127.0.0.1:${salonPort}/`;
-const app = createSalonApp({ serviceOrigin, salonPort });
 
-const child = spawn(process.execPath, ['local.mjs', '--port', String(servicePort)], {
-  cwd: resolve(base, 'vas'),
+const service = spawn(process.execPath, ['local.mjs', '--port', String(servicePort)], {
+  cwd: fileURLToPath(new URL('./vas-service/', import.meta.url)),
   stdio: ['inherit', 'inherit', 'inherit', 'ipc'],
 });
 
-let server;
-
-function onListening() {
-  console.log(`Сайт салона: ${salonUrl}\nVAS: ${serviceOrigin}/\nAdmin: ${serviceOrigin}/admin`);
-  if (process.platform !== 'win32') return;
-
-  const opener = spawn('explorer.exe', [salonUrl], { stdio: 'ignore', windowsHide: true });
-  opener.on('error', () => console.log(serviceOrigin));
-  opener.unref();
+// The service inherited its environment. Do not pass DB or SMTP credentials to the demo or browser.
+for (const name of Object.keys(process.env)) {
+  if (/^(PG[A-Z_]+|POSTGRES_.*|SMTP_.*|DATABASE_URL)$/i.test(name)) delete process.env[name];
 }
+
+const app = createSalonApp({ serviceOrigin, salonPort });
+let salonServer;
+let stopping = false;
 
 function stop() {
-  server?.close();
-  child.kill();
+  if (stopping) return;
+  stopping = true;
+  salonServer?.close();
+  if (service.exitCode === null && !service.killed) service.kill();
 }
 
-// The salon must not open before the booking service has initialized its database.
-child.once('message', () => {
-  server = app.listen(salonPort, '127.0.0.1');
-  server.once('listening', onListening);
-  server.on('error', (error) => {
-    console.error(error.message);
-    child.kill();
+function showSites() {
+  console.log(
+    `Демо-сайт салона: ${salonUrl}\nСервис VAS': ${serviceOrigin}/\nКабинет администратора: ${serviceOrigin}/admin`,
+  );
+  if (process.platform !== 'win32') return;
+
+  const browser = spawn('explorer.exe', [salonUrl], { stdio: 'ignore', windowsHide: true });
+  browser.on('error', () => console.log(`Откройте сайт салона в браузере: ${salonUrl}`));
+  browser.unref();
+}
+
+// Let the service verify its database before the demo site opens in the browser.
+service.on('message', (message) => {
+  if (message !== 'ready' || stopping || salonServer) return;
+  salonServer = app.listen(salonPort, '127.0.0.1');
+  salonServer.once('listening', showSites);
+  salonServer.once('error', (error) => {
+    console.error(`Не удалось запустить сайт салона: ${error.message}`);
     process.exitCode = 1;
+    stop();
   });
+});
+
+service.once('error', (error) => {
+  console.error(`Не удалось запустить VAS': ${error.message}`);
+  process.exitCode = 1;
+  stop();
+});
+service.once('exit', (code) => {
+  const unexpectedExit = !stopping;
+  stop();
+  if (unexpectedExit) process.exitCode = code ?? 1;
 });
 
 process.on('SIGINT', stop);
 process.on('SIGTERM', stop);
-child.on('exit', (code) => {
-  if (server?.listening) server.close();
-  process.exitCode = code || process.exitCode || 0;
-});

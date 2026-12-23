@@ -13,8 +13,8 @@
     "build": "node build.mjs",
     "db:init": "node scripts/init.mjs",
     "db:check": "node scripts/check.mjs",
-    "format:backend": "prettier --config .prettierrc.json --write \"server/**/*.mjs\" \"scripts/**/*.mjs\" local.mjs ../start-local.mjs",
-    "format:check": "prettier --config .prettierrc.json --check \"server/**/*.mjs\" \"scripts/**/*.mjs\" local.mjs ../start-local.mjs"
+    "format:backend": "prettier --config .prettierrc.json --write \"server/**/*.mjs\" \"scripts/**/*.mjs\" local.mjs",
+    "format:check": "prettier --config .prettierrc.json --check \"server/**/*.mjs\" \"scripts/**/*.mjs\" local.mjs"
   },
   "dependencies": {
     "bcryptjs": "3.0.3",

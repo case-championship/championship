@@ -5,12 +5,12 @@ import { fileURLToPath } from 'node:url';
 const envFile = fileURLToPath(new URL('../../.env', import.meta.url));
 if (existsSync(envFile)) process.loadEnvFile(envFile);
 export const sqlFile = (name) =>
-  readFileSync(new URL('../../../database/' + name, import.meta.url), 'utf8');
+  readFileSync(new URL('../../database/' + name, import.meta.url), 'utf8');
 export function connection(database = process.env.PGDATABASE || 'beauty_vas') {
   const host = process.env.PGHOST || '127.0.0.1',
     port = Number(process.env.PGPORT || 5432);
   if (!Number.isInteger(port) || port < 1 || port > 65535)
-    throw Error('Проверьте PGPORT в vas/.env');
+    throw Error('Проверьте PGPORT в vas-service/.env');
   return {
     database,
     host,

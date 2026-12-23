@@ -13,4 +13,4 @@ node_modules/
 backups/
 exports/
 dumps/
-database/01_beauty_vas.sql
+/vas-service/database/01_beauty_vas.sql

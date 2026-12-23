@@ -28,7 +28,7 @@ async function createIfMissing() {
 }
 async function init() {
   if (['postgres', 'template0', 'template1'].includes(target))
-    throw Error('Выберите отдельную базу beauty_vas в vas/.env');
+    throw Error('Выберите отдельную базу beauty_vas в vas-service/.env');
   if (process.argv.includes('--create')) await createIfMissing();
   const pool = openDB();
   let c;
