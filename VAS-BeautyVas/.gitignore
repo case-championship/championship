@@ -1,0 +1,16 @@
+node_modules/
+.env
+.env.*
+!.env.example
+*.log
+# Private archives and generated database snapshots must never be published.
+*.backup
+*.dump
+*.db
+*.sqlite*
+*.zip
+*.sql.gz
+backups/
+exports/
+dumps/
+database/01_beauty_vas.sql

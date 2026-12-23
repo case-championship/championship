@@ -1,0 +1,107 @@
+/* Сайты салонов */
+:root{--duo:url('/studios.webp');--hair:url('/atelier.webp')}
+body:has(.showcase.mira){background-size:cover;background-color:#f8ddd8;background-image:radial-gradient(ellipse at 18% 0%,#fff5eb,transparent 58%),linear-gradient(115deg,#f8e6e1,#f3ced6)}
+body:has(.showcase.linia){background-size:cover;background-color:#dae1ca;background-image:radial-gradient(ellipse at 88% 26%,#fff3dc,transparent 60%),linear-gradient(125deg,#cadabc,#e9e9d8)}
+.showcase{--paper:#fffcf6;--deep:#30241d;--accent:#996541;--tone:#685b51;--fill:#fffdf9;width:min(1136px,100%);display:flex;flex-direction:column;align-items:center;gap:clamp(23px,3.8vh,38px);color:var(--deep)}
+.showcase.mira{--paper:#fff6f6;--deep:#69152b;--accent:#af2349;--tone:#754654;--fill:#fff9f9}
+.showcase.linia{--paper:#eef0e4;--deep:#263d33;--accent:#5d7659;--tone:#536350;--fill:#fafcf4}
+.bookNow,.menuEntry,.returnSite{display:flex;align-items:center;text-decoration:none;color:inherit}
+.front{border-radius:29px;overflow:hidden;background:var(--paper);width:100%;display:grid;grid-template-columns:55% 45%;min-height:clamp(580px,74dvh,718px);box-shadow:0 32px 80px -30px #6f4a284d,0 6px 18px -10px #5636141e}
+.intro{position:relative;display:flex;flex-direction:column;justify-content:space-between;isolation:isolate;padding:clamp(34px,4.7vh,54px) clamp(36px,4.2vw,65px) clamp(34px,5.5vh,56px);gap:38px;min-width:0}
+.frontHeader{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.frontHeader nav{display:flex;gap:clamp(17px,2.1vw,36px);align-items:center}
+.frontHeader button{font-size:.96rem;line-height:1.55;border-bottom:1px solid transparent}
+.frontHeader button:hover{border-color:currentColor}
+.frontHeader .wordmark{font-size:clamp(1.75rem,2.55vw,2.34rem);gap:11px;letter-spacing:-.05em}
+.frontHeader .mark{width:1em}
+.splash{position:relative}
+.studioType{display:flex;align-items:center;gap:15px;text-transform:uppercase;font-size:.81rem;letter-spacing:.18em;font-weight:550;color:var(--accent)}
+.studioType:before{content:"";width:38px;height:1px;background:currentColor}
+.splash h1{margin:21px 0 22px;font:400 clamp(4.4rem,6.6vw,6.2rem)/.965 Georgia,"Times New Roman",serif;letter-spacing:-.061em}
+.splash h1 em{display:block;color:var(--accent);font-weight:400;letter-spacing:-.06em;line-height:1.08}
+.splash p{font-size:clamp(1rem,1.27vw,1.12rem);color:var(--tone);line-height:1.6;max-width:92%;text-wrap:balance}
+.bookNow{font-size:1.02rem;justify-content:center;font-weight:500;gap:12px;padding:17px 32px;border-radius:50px;background:var(--deep);color:var(--fill);width:max-content;max-width:100%;margin-top:34px;transition:transform .2s,box-shadow .2s}
+.bookNow:hover{transform:translateY(-2px);box-shadow:0 6px 21px #3e210e29}
+.placeInfo{display:flex;align-items:center;gap:14px 26px;flex-wrap:wrap;color:var(--tone);font-size:.94rem}
+.placeInfo span,.contactInfo p{display:flex;align-items:center;gap:9px}
+.placeInfo svg{color:var(--accent)}
+.portrait{position:relative;overflow:hidden;background:#402815 var(--hair) center 42%/cover no-repeat}
+.bloom{position:absolute;bottom:-47px;right:-42px;width:36%;color:#905b32;opacity:.17;z-index:-1;pointer-events:none;transform:rotate(-17deg)}
+.mira .front{grid-template-columns:45% 55%}
+.mira .portrait{grid-column:1;grid-row:1}
+.mira .intro{grid-column:2;grid-row:1}
+.mira .wordmark{font:600 1.85rem/1.1 Arial,sans-serif;letter-spacing:.08em}
+.mira .wordmark .mark{display:none}
+.mira .splash h1{font:600 clamp(4.15rem,6.45vw,6.2rem)/.98 Arial,sans-serif;letter-spacing:-.064em}
+.mira .splash h1 em{font-weight:inherit;font-style:normal}
+.mira .bookNow{border-radius:14px}
+.linia .wordmark{font-style:italic;letter-spacing:.01em}
+.linia .splash h1{font-size:clamp(3.9rem,6.1vw,5.7rem);line-height:1.06}
+.mira .portrait,.linia .portrait{background:none}
+.mira .portrait:before,.linia .portrait:before,aside:is([data-salon=mira],[data-salon=linia]):before{content:"";position:absolute;inset:0 auto 0 0;width:200%;background:var(--duo) center/cover no-repeat}
+.linia .portrait:before,aside[data-salon=linia]:before{left:-100%}
+aside[data-salon]{overflow:hidden}
+aside:is([data-salon=mira],[data-salon=linia]):after{background:linear-gradient(180deg,#100b0b7a 0%,transparent 42%,#1008062c 53%,#100904d9 100%)}
+aside[data-salon=mira] .mark{display:none}
+aside[data-salon=mira] .wordmark{font:600 1.9rem/1 Arial,sans-serif;letter-spacing:.1em}
+aside[data-salon=linia] .wordmark{font-style:italic}
+.returnSite{position:absolute;top:93px;left:9%;font-size:.92rem;gap:3px;line-height:1.3}
+.returnSite:hover{text-decoration:underline;text-underline-offset:4px}
+.salonMenu .tabs{margin:12px 0}
+.menuEntry{width:100%;padding:16px 3px;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);font-size:1rem;text-align:left}
+.menuEntry>span:first-child{flex:1}
+.menuEntry b,.menuNote{font-size:.95rem;white-space:nowrap}
+.menuEntry:hover,.allTeam{color:var(--accent)}
+.allTeam{font-size:.92rem;margin-bottom:12px}
+.contactInfo p{font-size:1rem}
+.showcase dialog{color:var(--deep);background:var(--fill)}
+.showcase dialog .bookNow{width:100%;margin-top:22px}
+a:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+@media(min-width:851px) and (max-width:1060px){
+  .intro{padding:34px 32px}.frontHeader button{font-size:.9rem}.frontHeader nav{gap:15px}
+  .placeInfo{gap:10px 14px;font-size:.86rem}
+}
+@media(max-width:850px){
+  .showcase{width:min(700px,100%);gap:20px}
+  .front,.mira .front{grid-template-columns:1fr;grid-template-rows:clamp(235px,38vh,370px) auto;min-height:0}
+  .front .intro{grid-column:1;grid-row:2;padding:30px 34px 32px;gap:26px}
+  .front .portrait{grid-column:1;grid-row:1;background-position:center 42%}
+  .mira .portrait:before,.linia .portrait:before{background-size:100% auto;background-position:50% 56%}
+  .linia .portrait:before{background-position:50% 36%}
+  .splash h1,.mira .splash h1,.linia .splash h1{font-size:clamp(3.2rem,8vw,4.5rem);margin:13px 0 12px}
+  .bookNow{margin-top:23px}
+  .bloom{bottom:-30px;right:-10px}
+  .returnSite{position:static;font-size:.84rem;margin:6px 0 auto -4px}
+  aside:is([data-salon=mira],[data-salon=linia]):before{background-size:100% auto;mask-image:none}
+  aside[data-salon=linia]:before{background-position:50% 34%}
+  aside:is([data-salon=mira],[data-salon=linia]):after{background:linear-gradient(90deg,#130905b5,transparent 98%)}
+}
+@media(max-width:580px){
+  body:has(.showcase){background:#fbefd8 radial-gradient(ellipse at 0% 8%,#f3f8c5,transparent 59%)}
+  .showcase{width:100%;padding:14px 12px 18px;gap:14px}
+  .front,.mira .front{border-radius:22px;grid-template-rows:clamp(200px,31svh,310px) 1fr;min-height:calc(100svh - 97px)}
+  .front .intro{padding:23px clamp(19px,5vw,27px) 24px;gap:26px}
+  .frontHeader .wordmark,.mira .wordmark{font-size:1.52rem;gap:7px}
+  .frontHeader{gap:10px}
+  .frontHeader nav{gap:13px}
+  .frontHeader button{font-size:.855rem}
+  .studioType{font-size:.75rem;letter-spacing:.14em;gap:11px}
+  .splash h1,.mira .splash h1,.linia .splash h1{font-size:clamp(3.05rem,12.6vw,4.2rem);margin:14px 0}
+  .splash p{font-size:1rem;line-height:1.5;max-width:100%}
+  .bookNow{padding:15px 20px;width:100%;font-size:1rem}
+  .placeInfo{font-size:.85rem;gap:8px 13px}
+  .placeInfo span{gap:6px}
+  .placeInfo svg{width:16px}
+  .bloom{width:43%;right:-26px;bottom:30px;opacity:.13}
+  aside[data-salon]{gap:0;min-height:177px}
+  .menuEntry{gap:8px}
+  .salonMenu .tabs{margin-inline:0;padding:1px}
+}
+@media(max-width:383px){
+  .frontHeader .mark{display:none}
+  .frontHeader nav{gap:9px}
+  .frontHeader button{font-size:.81rem}
+  .frontHeader .wordmark{font-size:1.34rem}
+  .front .intro{padding-inline:17px}
+}
+

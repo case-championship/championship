@@ -1,0 +1,195 @@
+/* Portfolio links are independent controls: opening work samples must not pick a master. */
+.vas-master-choice-row {
+  --pf-link-offset: 68px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin: 9px 0;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.vas-master-choice-row:has(>.master.picked) { background: #fffaed; border-color: #edcf83; }
+.vas-master-choice-row>.master { min-width: 0; margin: 0; padding-bottom: 3px; border: 0; background: transparent; }
+.vas-master-choice-row>.master:focus-visible { outline-offset: -3px; }
+.vas-master-choice-row>.master>.name { min-width: 0; overflow-wrap: anywhere; }
+.vas-portfolio-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  align-self: flex-start;
+  gap: 5px;
+  width: max-content;
+  max-width: 100%;
+  min-height: 36px;
+  padding: 5px 8px;
+  border-radius: 7px;
+  color: #725725;
+  font: 600 .82rem/1.3 "Segoe UI", Arial, sans-serif;
+  text-align: left;
+}
+.vas-master-choice-row>.vas-portfolio-link { margin: 0 0 4px var(--pf-link-offset); }
+.vas-portfolio-link svg { width: 15px; height: 15px; }
+.vas-family-portfolio { display: flex; align-items: flex-start; min-width: 0; }
+fieldset.vas-family-member>.vas-family-portfolio { grid-column: 2; }
+.vas-family-plan-main .vas-portfolio-link { margin-left: -6px; justify-self: start; }
+
+dialog.wide:has(.vas-portfolio) { width: min(660px,94vw); max-height: min(780px,90dvh); overscroll-behavior: contain; }
+dialog:has(.vas-portfolio) .sheet { padding: clamp(18px,3.8vw,30px); }
+dialog:has(.vas-portfolio) .sheet>.headline { align-items: center; margin-bottom: 18px; }
+dialog:has(.vas-portfolio) .sheet>.headline>.tool { width: 42px; height: 42px; border: 1px solid var(--line); background: #fff; margin: 0; }
+.vas-portfolio { min-width: 0; color: var(--ink); }
+.vas-portfolio :where(h3,h4,p,figure,dl,dd) { margin: 0; }
+.vas-portfolio-identity {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px 13px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid #e8dfcc;
+  border-radius: 15px;
+  background: #fbf8f0;
+}
+.vas-portfolio-initials {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  color: #684f24;
+  background: #f0dfb9;
+  font: 1.15rem/1 Georgia,serif;
+  letter-spacing: .025em;
+}
+.vas-portfolio-identity>div { flex: 1 1 140px; min-width: 0; overflow-wrap: anywhere; }
+.vas-portfolio-identity h3, .vas-portfolio-identity h2 { font-size: 1.18rem; font-weight: 600; line-height: 1.22; letter-spacing: -.025em; }
+.vas-portfolio-identity p { margin: 3px 0 0; color: #625e54; font-size: .88rem; line-height: 1.4; }
+.vas-portfolio-identity>.vas-rating { flex: 0 1 auto; margin: 0; }
+.vas-portfolio-nav {
+  display: flex;
+  align-items: stretch;
+  gap: 16px;
+  margin: 15px 0 16px;
+  border-bottom: 1px solid var(--line);
+}
+.vas-portfolio-nav button {
+  min-height: 44px;
+  max-width: 100%;
+  padding: 5px 3px;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--dim);
+  font-size: .93rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.vas-portfolio-nav button[aria-pressed=true] { border-color: #aa8435; color: var(--ink); }
+.vas-portfolio-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 14px; margin: 0 0 12px; }
+.vas-portfolio-toolbar h3 { font: 600 1.15rem/1.35 "Segoe UI",Arial,sans-serif; }
+.vas-portfolio-toolbar p { color: #686258; font-size: .88rem; }
+.vas-portfolio-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill,minmax(min(185px,100%),1fr));
+  align-items: start;
+  gap: 13px;
+}
+.vas-portfolio-work { margin: 0; min-width: 0; overflow: hidden; border: 1px solid #e9e5dc; border-radius: 13px; background: #fff; }
+.vas-portfolio-work>img, .vas-portfolio-work>button:has(>img), .vas-portfolio-work>button>img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4/3;
+  object-fit: contain;
+  background: #f5f2eb;
+}
+.vas-portfolio-caption { padding: 11px 12px; overflow-wrap: anywhere; }
+.vas-portfolio-work h4 { margin: 0; font-size: .96rem; font-weight: 600; line-height: 1.3; letter-spacing: -.015em; }
+.vas-portfolio-caption p,.vas-portfolio-review p { white-space: pre-line; font-size: .88rem; line-height: 1.5; margin: 5px 0 0; color: #615d54; overflow-wrap: anywhere; }
+.vas-portfolio-reviews { display: grid; gap: 10px; min-width: 0; }
+.vas-portfolio-review { padding: 14px 15px; border: 1px solid var(--line); border-radius: 12px; min-width: 0; background: #fff; }
+.vas-portfolio-review>strong { font-size: .94rem; font-weight: 600; }
+.vas-portfolio-scores { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(122px,100%),1fr)); gap: 7px 12px; margin: 10px 0 0; }
+.vas-portfolio-scores>div { display: flex; align-items: baseline; justify-content: space-between; gap: 4px; padding: 6px 8px; border-radius: 7px; background: #f7f5ee; }
+.vas-portfolio-scores dt { color: #655f50; font-size: .77rem; line-height: 1.3; }
+.vas-portfolio-scores dd { flex: none; margin: 0; color: #584a2c; font-weight: 650; font-size: .83rem; font-variant-numeric: tabular-nums; }
+.vas-portfolio-empty, .vas-portfolio-state:not([role=alert]) { padding: 21px 16px; border: 1px dashed #ded9cc; border-radius: 12px; text-align: center; background: #fdfcf9; color: #645e53; }
+.vas-portfolio-empty strong { display: block; font-size: .98rem; line-height: 1.4; color: var(--ink); }
+.vas-portfolio-empty p, .vas-portfolio-state p { margin: 4px 0 0; font-size: .87rem; line-height: 1.45; }
+.vas-portfolio-state button { margin: 7px 0 0; }
+.vas-portfolio-editor {
+  display: grid;
+  gap: 13px;
+  min-width: 0;
+  padding: clamp(12px,2.4vw,20px);
+  margin: 12px 0 18px;
+  border: 1px solid #dfd6c3;
+  border-radius: 14px;
+  background: #fcfaf5;
+}
+.vas-portfolio-editor label,.vas-portfolio-comment { display: grid; gap: 5px; min-width: 0; color: #574e40; font-size: .88rem; font-weight: 550; line-height: 1.4; }
+.vas-portfolio-comment { margin: 3px 0 15px; }
+.vas-portfolio-editor :is(input,textarea), .vas-portfolio-comment textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  background: #fff;
+  border: 1px solid #d5d0c5;
+  border-radius: 9px;
+  color: var(--ink);
+  font: 400 .94rem/1.4 "Segoe UI",Arial,sans-serif;
+}
+.vas-portfolio-editor textarea,.vas-portfolio-comment textarea { min-height: 82px; resize: vertical; }
+.vas-portfolio-editor input[type=file] { padding: 6px; font-size: .86rem; }
+.vas-portfolio-editor input::file-selector-button { margin-right: 8px; padding: 7px 11px; border: 0; border-radius: 7px; background: #f1e8d3; color: #584721; cursor: pointer; font: inherit; }
+.vas-portfolio-preview { display: block; max-width: 100%; max-height: 230px; width: auto; height: auto; object-fit: contain; border-radius: 9px; }
+.vas-portfolio-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 9px; margin-top: 8px; }
+.vas-portfolio-work>.vas-portfolio-actions,.vas-portfolio-work>.vas-portfolio-confirm { margin: 0 12px 12px; }
+.vas-portfolio-actions button, .vas-portfolio-toolbar button,.vas-portfolio-confirm button { min-height: 38px; max-width: 100%; width: auto; font-size: .84rem; padding: 6px 12px; white-space: normal; border: 1px solid #dcd7ca; border-radius: 999px; background: #fff; line-height: 1.35; }
+.vas-portfolio-actions button.primary,.vas-portfolio-toolbar button.primary { color: #fff; background: var(--ink); border-color: var(--ink); }
+.vas-portfolio-confirm { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; padding: 9px; border-radius: 8px; background: #fbf0eb; color: #773c2b; font-size: .85rem; }
+.vas-portfolio-confirm>p { flex-basis: 100%; margin: 0; color: inherit; }
+.vas-portfolio :is(button,input,textarea):focus-visible,.vas-portfolio-link:focus-visible,.vas-portfolio-comment textarea:focus-visible { outline: 2px solid #84621f; outline-offset: 2px; }
+@media (hover:hover) {
+  .vas-portfolio-link:hover:not(:disabled) { color: #4f3a12; background: #f4eddd; text-decoration: underline; text-underline-offset: 3px; }
+  .vas-portfolio-nav button:hover { color: var(--ink); }
+  .vas-master-choice-row>.master:hover:not(:disabled) { background: #fff9eb; }
+  .vas-portfolio :is(.outline,button:not(.primary):not([aria-pressed])):hover:not(:disabled) { border-color: #b7a785; }
+}
+@media (max-width: 600px) {
+  .vas-master-choice-row { --pf-link-offset: 48px; }
+  .vas-portfolio-link,.vas-portfolio-actions button,.vas-portfolio-toolbar button,.vas-portfolio-confirm button { min-height: 44px; }
+  .vas-portfolio-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; }
+  .vas-portfolio-caption { padding: 9px; }
+  .vas-portfolio-reviews { gap: 8px; }
+  .vas-portfolio-identity { padding: 12px; }
+  .vas-portfolio-review { padding: 12px; }
+}
+@media (max-width: 420px) {
+  dialog.wide:has(.vas-portfolio) { width: calc(100vw - 20px); max-width: none; max-height: 92dvh; border-radius: 16px; }
+  dialog:has(.vas-portfolio) .sheet { padding: 16px; }
+  dialog:has(.vas-portfolio) .sheet>.headline { gap: 8px; margin-bottom: 12px; }
+  dialog:has(.vas-portfolio) .headline h2 { font-size: 1.35rem; }
+  .vas-portfolio-identity>.vas-rating { flex-basis: 100%; }
+  fieldset.vas-family-member>.vas-family-portfolio { grid-column: 1/-1; }
+  .vas-portfolio-own .vas-portfolio-grid { grid-template-columns: 1fr; }
+  .vas-portfolio-scores { grid-template-columns: 1fr; gap: 4px; }
+}
+@media (forced-colors: active) {
+  .vas-portfolio-nav button[aria-pressed=true],.vas-master-choice-row:has(>.master.picked) { border-color: Highlight; }
+  .vas-portfolio-link { color: LinkText; text-decoration: underline; }
+}
+.vas-portfolio-nav button span { min-width: 20px; padding: 1px 5px; border-radius: 999px; background: #f1eee8; color: #71695a; font-size: .75rem; line-height: 1.4; font-variant-numeric: tabular-nums; }
+.vas-portfolio-nav button[aria-pressed=true] span { background: #f4e4bc; color: #644d21; }
+.vas-portfolio .vas-portfolio-image { cursor: zoom-in; }
+.vas-portfolio .vas-portfolio-image:focus-visible { outline-offset: -3px; }
+.vas-portfolio-detail { display: grid; align-content: start; gap: 12px; min-width: 0; }
+.vas-portfolio-detail>.outline { justify-self: start; min-height: 42px; }
+.vas-portfolio-detail figure { min-width: 0; margin: 0; }
+.vas-portfolio-detail .vas-portfolio-preview { width: 100%; max-height: min(60dvh,600px); background: #f5f2eb; border-radius: 12px; }
+.vas-portfolio-detail figcaption { margin-top: 9px; overflow-wrap: anywhere; }
+.vas-portfolio-detail h4 { margin: 0; font-size: 1.1rem; line-height: 1.35; }
+.vas-portfolio-detail figcaption p { margin: 4px 0 0; white-space: pre-line; font-size: .92rem; color: #625e54; }
+.vas-portfolio-toolbar>span,.vas-portfolio-editor>p:not([role]) { margin: 0; font-size: .86rem; color: #635d52; line-height: 1.4; }
+.vas-portfolio-editor label small { margin: 0; font-size: .78rem; }

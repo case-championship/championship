@@ -1,0 +1,23 @@
+/* Right-aligned selector at the individual master-selection step. */
+.vas-master-sorthead{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:12px 18px;
+  min-width:0;
+}
+.vas-master-sorthead h1{flex:1 1 270px;margin:0}
+.vas-master-sort{flex:0 1 210px;min-width:0;max-width:100%;margin-left:auto}
+.vas-master-sort .vas-family-select-field{grid-template-columns:minmax(0,1fr);gap:3px}
+.vas-master-sort .vas-family-select-label{font-size:.77rem;line-height:1.25;color:#746b5c}
+.vas-master-sort .vas-family-select-trigger{min-height:42px;border-radius:10px;font-size:.88rem}
+.vas-master-sort .vas-family-select-trigger>span{white-space:normal;overflow-wrap:anywhere}
+.master .name>.vas-sort-score{color:#74664e;font-size:.82rem;margin-top:3px}
+.vas-sort-score b{color:#5d471a;font-weight:600}
+@media(max-width:600px){
+  .vas-master-sorthead{gap:9px}
+  .vas-master-sorthead h1{flex-basis:100%}
+  .vas-master-sort{flex:0 1 220px;margin-left:0}
+  .vas-master-sort .vas-family-select-field{grid-template-columns: minmax(0,1fr)}
+}

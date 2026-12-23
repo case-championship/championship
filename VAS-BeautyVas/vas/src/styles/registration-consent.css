@@ -1,0 +1,17 @@
+/* Registration: the consent document is independent of other terms. */
+.vas-consent { display:grid; gap:.3rem; padding:.3rem 0; color:#49453e; font-size:.875rem; line-height:1.45; }
+.vas-consent label { display:flex; align-items:flex-start; gap:.65rem; cursor:pointer; font-weight:500; }
+.vas-consent input[type="checkbox"] { width:1.125rem; height:1.125rem; min-height:0; flex:0 0 1.125rem; margin:.1rem 0 0; padding:0; accent-color:#423e37; }
+.vas-consent a { justify-self:start; margin-inline-start:1.775rem; color:#58492e; text-decoration:underline; text-underline-offset:.18em; }
+.vas-consent a:focus-visible, .vas-consent input:focus-visible { outline:2px solid currentColor; outline-offset:3px; }
+.vas-consent-document { max-width:44rem; margin:clamp(1rem,5vw,4rem) auto; padding:clamp(1.25rem,5vw,3rem); color:#302b24; background:white; border:1px solid #e8dfd3; border-radius:1.35rem; box-shadow:0 12px 45px #604d3515; overflow-wrap:anywhere; }
+.vas-consent-document h1 { margin:.4rem 0 1.15rem; font-size:clamp(1.65rem,5vw,2.4rem); }
+.vas-consent-document h2 { margin:1.6rem 0 .4rem; font-size:1.2rem; }
+.vas-consent-document p { margin:.65rem 0; line-height:1.6; }
+.vas-consent-document .vas-consent-kicker, .vas-consent-document .vas-consent-meta { color:#63594c; font-size:.875rem; }
+.vas-consent-document .vas-consent-note { padding:.85rem 1rem; background:#fff5da; border-radius:.65rem; }
+.vas-consent-document .vas-consent-meta { margin-top:1.6rem; padding-top:.9rem; border-top:1px solid #e8dfd3; }
+.vas-consent-document a { color:#59452c; text-underline-offset:.18em; }
+@media (max-width:48rem) { .vas-consent-document { margin:1rem .75rem; } }
+@media print { .vas-consent-document { max-width:none; border:0; box-shadow:none; margin:0; } }
+

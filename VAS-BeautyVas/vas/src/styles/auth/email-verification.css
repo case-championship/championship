@@ -1,0 +1,89 @@
+/* Verification uses one native field: paste, autofill and keyboard navigation remain intact. */
+.vas-email-verify { min-width: 0; color: var(--ink); }
+.vas-email-verify .vas-email-intro {
+  margin: 0 0 19px;
+  padding: 12px 15px;
+  border-inline-start: 3px solid #d5b571;
+  border-radius: 0 10px 10px 0;
+  background: #fbf8ef;
+  color: #575045;
+  line-height: 1.5;
+}
+.vas-email-address {
+  display: block;
+  margin-top: 2px;
+  color: #302d27;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.vas-email-form { min-width: 0; gap: 12px; }
+.vas-email-form .vas-email-code {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 52px;
+  padding: 9px max(9px,.8em);
+  padding-inline-start: calc(max(9px,.8em) + .27em);
+  border: 1px solid #aaa293;
+  border-radius: 12px;
+  color: var(--ink);
+  background: #fff;
+  text-align: center;
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: clamp(1.25rem, 5vw, 1.5rem);
+  line-height: 1.25;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .27em;
+}
+.vas-email-code::placeholder { color: #8b7962; opacity: 1; }
+.vas-email-form .vas-email-code:focus-visible,
+.vas-email-actions button:focus-visible { outline: 2px solid #7c612a; outline-offset: 3px; }
+.vas-email-form .vas-email-code[aria-invalid="true"] { border-color: #9c4a35; }
+.vas-email-verify .vas-email-hint,
+.vas-email-verify .vas-email-status { margin: 0; font-size: .87rem; line-height: 1.45; overflow-wrap: anywhere; }
+.vas-email-verify .vas-email-hint { color: #635d52; font-weight: 400; }
+.vas-email-verify .vas-email-status:not(:empty) {
+  padding: 9px 12px;
+  color: #4c5535;
+  background: #f3f5ea;
+  border-radius: 9px;
+}
+.vas-email-verify [role="alert"] { margin: 0; background: #fcf1ec; color: #863d2a; overflow-wrap: anywhere; }
+.vas-email-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 10px;
+  margin-top: 12px;
+  border-top: 1px solid var(--line);
+  padding-top: 5px;
+}
+.vas-email-actions button {
+  min-height: 44px;
+  margin: 0;
+  padding: 4px 2px;
+  color: #674d1c;
+  text-align: start;
+  line-height: 1.35;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.vas-email-actions button:disabled { opacity: 1; color: #716b60; cursor: default; }
+.success .vas-email-receipt {
+  width: fit-content;
+  max-width: 100%;
+  margin: 14px auto 0;
+  padding: 9px 13px;
+  border-radius: 11px;
+  color: #514a3e;
+  background: #f6f3eb;
+  font-size: .9rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 26rem) {
+  .vas-email-actions { flex-direction: column; align-items: stretch; }
+  .vas-email-actions button { width: 100%; text-align: center; justify-content: center; }
+}

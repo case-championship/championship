@@ -1,0 +1,76 @@
+/* Single-salon operator: styles never affect the public booking form or global console. */
+.dashboard.vas-host-desk{width:min(980px,100%);min-height:0}
+.vas-host-desk .vas-host-header{padding:16px clamp(20px,4vw,48px);gap:14px}
+.vas-host-header .wordmark{font:400 1.85rem/1.1 Georgia,serif;gap:10px}
+.vas-host-header .mark{width:28px;color:#846321}
+.vas-host-body{padding:21px clamp(20px,4vw,48px) 35px;min-width:0}
+.vas-host-hero,.vas-host-title,.vas-host-tools,.vas-host-card,.vas-host-card-buttons,.vas-host-book-actions,.vas-host-book-total,.vas-host-flow{display:flex;align-items:center;justify-content:space-between;gap:9px 14px;min-width:0}
+.vas-host-hero{align-items:center;padding:18px 20px;gap:16px;background:#fffbf0;border:1px solid #e8ddc1;border-radius:17px}
+.vas-host-hero>div:first-child,.vas-host-card-main{min-width:0;overflow-wrap:anywhere}
+.vas-host-kicker{display:flex;align-items:center;gap:7px;color:#735d2d;letter-spacing:.065em;text-transform:uppercase;font-size:.73rem;font-weight:600}
+.vas-host-kicker:before{content:'';width:15px;height:2px;background:#ae8b40}
+.vas-host-hero h1{font-size:clamp(1.7rem,3.8vw,2.4rem);margin:3px 0 0}
+.vas-host-hero p,.vas-host-studio p,.vas-host-person-line,.vas-host-search,.vas-host-access{display:flex;align-items:center;gap:7px;min-width:0}
+.vas-host-hero p{margin:6px 0 0;font-size:.89rem;color:#61594d}
+.vas-host-counter{display:grid;justify-items:end;align-content:center;flex:none;padding:2px 0 2px 15px;border-left:1px solid #e7dcc0}
+.vas-host-counter b{font:500 1.7rem/1.2 Georgia,serif;color:#5e481e;font-variant-numeric:tabular-nums}
+.vas-host-counter span{font-size:.77rem;color:#665a45}
+.vas-host-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:17px 0 14px}
+.vas-host-tabs>button{padding:9px 13px;border:1px solid var(--line);border-radius:40px;font-size:.885rem;line-height:1.26;min-height:40px;max-width:100%}
+.vas-host-tabs>button[aria-pressed=true]{color:white;background:var(--ink);border-color:var(--ink)}
+.vas-host-tabs>button[aria-pressed=false]:hover{border-color:#bfa76e}
+.vas-host-title h2{font-size:1.33rem}
+.vas-host-title{margin:8px 0}
+.vas-host-title .tool{border:1px solid var(--line);margin:0}
+.vas-host-body>.primary,.vas-host-tools .primary{min-height:42px;padding:10px 17px;font-size:.9rem}
+.vas-host-tools{flex-wrap:wrap;margin:5px 0 12px}
+.vas-host-search{flex:1 1 200px;max-width:390px;border:1px solid var(--line);padding-left:12px;border-radius:12px;color:#746d61}
+.vas-host-search input{border:0;background:transparent;padding:10px 12px 10px 0;font-size:.92rem}
+.vas-host-help,.vas-host-studio p{font-size:.9rem;color:#625b50;margin:8px 0 12px;line-height:1.45}
+.vas-host-help a,.vas-host-public-link{color:#684e20;text-underline-offset:3px}
+.vas-host-list{display:grid;gap:8px}
+.vas-host-card,.vas-host-studio{padding:12px 15px;border:1px solid var(--line);border-radius:14px;background:white}
+.vas-host-card{align-items:start}
+.vas-host-card-main{flex:1}
+.vas-host-card h3,.vas-host-studio b,.vas-host-book h3{margin:0;color:var(--ink);font-weight:600;letter-spacing:-.02em;line-height:1.3}
+.vas-host-card h3{font-size:1.02rem}
+.vas-host-card p,.vas-host-muted,.vas-host-access>span,.vas-host-state,.vas-host-person-line{font-size:.86rem;color:#625b50;line-height:1.42}
+.vas-host-card p{margin:4px 0}
+.vas-host-state{display:inline-block;border-radius:8px;padding:2px 6px;margin-top:3px;background:#f4f1ec}
+.vas-host-card-buttons{justify-content:flex-start;gap:4px;flex-wrap:wrap}
+.vas-host-card-buttons .outline,.vas-host-book-actions .outline{min-height:39px;padding:8px 13px;font-size:.88rem;white-space:normal}
+.vas-host-card>.vas-host-card-buttons{justify-content:flex-end;flex:none}
+.vas-host-studio b{font-size:1.13rem}
+.vas-host-studio .vas-host-card-buttons{gap:8px 14px;margin-top:12px}
+.vas-host-public-link{font-size:.9rem;font-weight:500;display:inline-flex;align-items:center;min-height:40px}
+.vas-host-empty{display:grid;justify-items:center;gap:5px;text-align:center;border:1px dashed #ded9cc;border-radius:14px;color:#625b50;background:#fdfcf9;padding:24px 12px;font-size:.9rem}
+.vas-host-empty b{font-size:1rem;color:var(--ink)}
+.vas-host-empty svg{margin-bottom:3px;color:#917538}
+.vas-host-access{flex-wrap:wrap;gap:6px 11px;margin:8px 0 0}
+.vas-host-week{margin:6px 0 0;font-size:.86rem;color:#574f41}
+.vas-host-week summary{cursor:pointer;width:max-content;max-width:100%}
+.vas-host-week .vas-master-profile__hours{padding:8px 0 6px;border:0}
+.vas-host-week .vas-day-agenda{max-width:250px}
+.vas-host-desk .history{max-height:none;overflow:visible}
+.vas-host-desk .visit .actions{flex-wrap:wrap}
+.vas-host-desk .visit .flex{gap:6px 9px}
+.vas-host-flow{background:#fffaea;border:1px solid #ecdfbc;border-radius:10px;padding:8px 10px;color:#6b572d;font-size:.8rem;margin-bottom:12px;flex-wrap:wrap}
+.vas-host-flow>span{min-width:0;overflow-wrap:anywhere}
+.vas-host-flow b{white-space:nowrap}
+.vas-host-book .vas-host-person-line{margin:4px 0 9px;overflow-wrap:anywhere}
+.vas-host-book h1,.vas-host-book h3{font-size:1.25rem}
+.vas-host-book .list,.vas-host-book .masters,.vas-host-book .times{overflow:visible;min-height:0;max-height:none}
+.vas-host-book .service{min-height:67px;flex:none}
+.vas-host-book .tabs{margin:11px 0 6px;padding:0;gap:5px;max-width:100%}
+.vas-host-book .tabs button{padding:8px 12px}
+.vas-host-book-actions{margin:15px 0 0;border-top:1px solid var(--line);padding-top:12px;flex-wrap:wrap}
+.vas-host-book-actions .primary{min-height:42px;padding:10px 16px;max-width:100%}
+.vas-host-pick label{display:grid;gap:5px;margin:13px 0 6px;font-size:.92rem;font-weight:550}
+.sheet .vas-host-pick p{margin:6px 0;line-height:1.45;font-size:.89rem}
+.vas-host-book-total{margin:10px 0;padding-top:10px;border-top:1px solid var(--line);font-size:.9rem}
+.vas-host-book .calendarHead{margin:12px 0 8px}
+.vas-host-book .times{margin:7px 0 0}
+.vas-host-book .hours{margin:6px 0 12px}
+@media(max-width:580px){.dashboard.vas-host-desk{padding:0;min-height:100dvh}.vas-host-desk .vas-host-header{padding:14px 16px}.vas-host-body{padding:14px 15px 24px}.vas-host-hero{padding:13px;gap:9px}.vas-host-counter{padding-left:9px}.vas-host-counter span{max-width:78px;text-align:right}.vas-host-tabs{gap:5px;margin:12px 0}.vas-host-tabs>button{padding:8px 10px;font-size:.83rem}.vas-host-card{padding:11px;gap:6px}.vas-host-search{max-width:none}.vas-host-tools .primary{flex:0 1 auto}.vas-host-card .tool{width:37px;height:40px}.vas-host-body .history{padding-bottom:0}.vas-host-book .service{gap:6px}.vas-host-book .hours{grid-template-columns:repeat(4,minmax(0,1fr))}.vas-host-book .days{grid-template-columns:repeat(7,minmax(0,1fr))}.vas-host-book .calendarHead{gap:1px}.vas-host-book .calendarHead .tool{width:30px}.vas-host-book .calendarHead>span{margin:0}.vas-host-card .vas-delete-action{width:35px;height:40px}.vas-host-access .vas-host-card-buttons{width:100%}}
+@media(max-width:365px){.vas-host-hero{flex-wrap:wrap}.vas-host-counter{display:flex;align-items:center;gap:5px;justify-content:start;padding:0;border:0}.vas-host-counter b{font-size:1rem}.vas-host-counter span{max-width:none;text-align:left}.vas-host-book .serviceIcon{width:30px;height:30px}.vas-host-book .add{width:24px;height:24px}.vas-host-book .calendarHead>span{display:none}.vas-host-card{flex-wrap:wrap}.vas-host-card-main{flex:1 1 160px}}
+.vas-host-body>.tabs{margin-inline:0;padding-inline:0}

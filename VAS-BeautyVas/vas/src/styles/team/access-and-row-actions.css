@@ -1,0 +1,15 @@
+/* Separate staff sign-in without changing ordinary client and employee login. */
+.vas-team-entry{border-top:1px solid var(--line);margin:18px 0 0;padding:16px 3px 0;width:100%;display:flex;align-items:center;justify-content:center;gap:7px;line-height:1.45;text-align:center;color:#514b43;font-size:.925rem;font-weight:550}
+.vas-team-entry span{min-width:0}
+.vas-team-entry svg{flex:none}
+.vas-team-entry:hover span{text-decoration:underline;text-underline-offset:3px}
+.vas-login-tabs{display:grid;grid-template-columns:1.35fr 1fr 1fr;padding:4px;background:var(--soft);border:1px solid var(--line);border-radius:15px;gap:4px;margin:0 0 17px}
+.vas-login-tabs button{min-width:0;min-height:43px;line-height:1.2;font-size:.94rem;border-radius:11px;padding:8px 4px;color:#514b43;font-weight:550}
+.vas-login-tabs button.active{background:var(--ink);color:white}
+.vas-login-tabs button:focus-visible,.vas-team-entry:focus-visible{outline:2px solid #9a6c1d;outline-offset:2px}
+
+.vas-admin-row-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px;max-width:45%;flex-wrap:wrap}
+.vas-admin-row-actions .tool{margin-right:0}
+@media(max-width:520px){.vas-admin-row-actions{gap:4px;max-width:42%}}
+.vas-closed-catalog{padding-top:2rem}.vas-closed-catalog>p{margin-top:1rem}
+

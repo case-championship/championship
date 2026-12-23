@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f1e9">
+  <meta name="description" content="Салон красоты {{name}} в Ярославле: стрижки и окрашивание, маникюр, брови и макияж. Выберите услугу и запишитесь через VAS'.">
+  <title>{{name}} · Салон красоты в Ярославле</title>
+  <link rel="icon" href="assets/atelier-mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script>document.addEventListener('error',function(e){if(e.target instanceof HTMLImageElement && e.target.classList.contains('branch-logo'))e.target.hidden=true},true)</script>
+</head>
+<body id="top">
+  <a class="skip-link" href="#content">К содержанию</a>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="wordmark" href="#top" aria-label="{{name}}, на главную">{{logo}}{{name}}<span aria-hidden="true">.</span></a>
+      <nav class="main-nav" aria-label="Разделы сайта"><a href="#services">Услуги</a><a href="#team">Мастера</a><a href="#contacts">Контакты</a></nav>
+      <a class="btn btn-primary header-cta" href="{{book}}" aria-label="Записаться в {{name}} через VAS'">Записаться</a>
+    </div>
+  </header>
+  <main id="content" tabindex="-1">
+    <section class="hero shell" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="eyebrow">Салон красоты · Ярославль</p>
+        <h1 id="hero-title">Стрижка, цвет<br>и детали.</h1>
+        <p class="hero-lead">Обновить длину, найти свой оттенок или выбрать маникюр. В {{name}} можно собрать всё для одного визита.</p>
+        <div class="hero-actions"><a class="btn btn-primary" href="{{book}}">Записаться через VAS'</a><a class="btn btn-outline" href="#services">Услуги и цены</a></div>
+        <p class="booking-note">Мастера и свободное время вы выберете в сервисе записи.</p>
+        <a class="text-link" href="{{register}}">Регистрация в VAS'</a>
+      </div>
+      <figure class="hero-visual"><img src="assets/atelier-hero.webp" width="1024" height="1536" alt="Собранные волосы с мягкой волной у лица" fetchpriority="high"><figcaption><span>{{name}}</span><span>Мягкая волна</span></figcaption></figure>
+    </section>
+    <section class="section shell" id="services" aria-labelledby="services-title">
+      <div class="section-head"><p class="eyebrow">Меню салона</p><h2 id="services-title">Услуги и цены</h2><p>Несколько вариантов для начала. В полном меню можно сравнить цены и длительность у разных мастеров.</p></div>
+      <div class="services-grid">{{services}}
+      </div>
+      <p class="section-link"><a class="text-link" href="{{book}}">Открыть полное меню в VAS'</a></p>
+    </section>
+    <section class="section shell" id="team" aria-labelledby="team-title">
+      <div class="section-head"><p class="eyebrow">Команда {{name}}</p><h2 id="team-title">Наши мастера</h2><p>В сервисе записи вы увидите только тех мастеров, которые выполняют выбранную услугу.</p></div>
+      <div class="team-grid">{{team}}
+      </div>
+    </section>
+    <section class="contacts" id="contacts" aria-labelledby="contacts-title"><div class="shell contact-inner">
+      <div><p class="eyebrow">Визит в {{name}}</p><h2 id="contacts-title">Запланируйте визит</h2><p>В VAS' выберите услугу, мастера и свободное время.</p><a class="btn btn-primary" href="{{book}}">Записаться через VAS'</a></div>
+      <div class="contact-details"><dl><dt>Адрес</dt><dd>{{address}}</dd><dt>Часы работы</dt><dd>{{hours}}</dd>{{phoneRow}}</dl></div>
+    </div></section>
+  </main>
+  <footer class="site-footer"><div class="shell footer-inner"><a class="wordmark" href="#top" aria-label="{{name}}, к началу страницы">{{logo}}{{name}}<span aria-hidden="true">.</span></a><p>Онлайн-запись через VAS'</p></div></footer>
+</body>
+</html>

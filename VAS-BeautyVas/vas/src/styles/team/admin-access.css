@@ -1,0 +1,15 @@
+/* Staff and administrator access controls. */
+.vas-access-strip{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;margin-top:10px}
+.vas-access-strip small{margin:0;overflow-wrap:anywhere}
+.vas-access-strip .outline{font-size:.84rem;min-height:36px;padding:7px 13px}
+
+
+/* The service administrator has a separate entry, outside the salon's team tabs. */
+.vas-service-entry{margin:21px 0 0;padding-top:14px;border-top:1px solid var(--line);font-size:.875rem;line-height:1.55;text-align:center;color:#5a534c}
+.vas-service-entry a,.vas-service-portal a{color:inherit;text-underline-offset:3px}
+.dashboard.vas-service-portal{width:min(650px,100%);min-height:0}
+.vas-portal-content{max-width:470px;padding:24px 24px 40px;margin:auto}
+.vas-portal-content h1{font-size:clamp(1.7rem,5vw,2.4rem);line-height:1.15;margin:0 0 12px}
+.vas-portal-content>p{margin:0 0 22px;line-height:1.5;color:#514b43}
+@media(max-width:580px){.dashboard.vas-service-portal{padding:0;min-height:100dvh}.vas-service-portal header{padding:18px}.vas-portal-content{padding:30px 18px}}
+

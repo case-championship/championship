@@ -1,0 +1,70 @@
+/* Personal specialist workspace. Other dashboards and the booking form are unchanged. */
+.vas-master-desk{width:min(980px,100%);min-height:0;color:var(--ink)}
+.vas-master-desk .vas-master-header{padding:18px clamp(22px,4vw,48px);gap:18px}
+.vas-master-header .wordmark{font:400 1.84rem/1.1 Georgia,serif;letter-spacing:-.05em;gap:10px}
+.vas-master-header .mark{width:28px;color:#846321}
+.vas-master-header__right,.vas-master-agenda__heading,.vas-master-profile__identity,.vas-master-label,.vas-master-visit__heading,.vas-master-visit__foot,.vas-master-reviewed,.vas-master-reminder,.vas-master-search,.vas-master-modal-actions{display:flex;align-items:center;gap:10px;min-width:0}
+.vas-master-header__right{gap:16px;font-size:.92rem;color:#625b50}
+.vas-master-header__right>span{overflow-wrap:anywhere;line-height:1.27}
+.vas-master-header__right .outline{min-height:40px;padding:8px 14px;flex:none;color:var(--ink)}
+.vas-master-content{padding:25px clamp(22px,4vw,48px) 36px}
+.vas-master-kicker,.vas-master-label{color:#706348;font-size:.77rem;line-height:1.35;font-weight:600}
+.vas-master-kicker{display:flex;align-items:center;gap:8px;letter-spacing:.065em;text-transform:uppercase;margin-bottom:5px}
+.vas-master-kicker:before{content:'';width:19px;height:2px;background:#b8984c}
+.vas-master-intro h1{font-size:clamp(1.74rem,3.8vw,2.4rem);line-height:1.14;margin:0}
+.vas-master-profile{display:grid;grid-template-columns:1.15fr .82fr 1.05fr;gap:16px;margin:17px 0 25px;padding:17px 20px;background:#fffbf0;border:1px solid #e8ddc1;border-radius:17px;align-items:start}
+.vas-master-profile>*{min-width:0}
+.vas-master-profile__identity{gap:11px}
+.vas-master-profile__identity>div,.vas-master-visit__body{min-width:0;overflow-wrap:anywhere}
+.vas-master-monogram{display:grid;place-items:center;flex:none;width:43px;aspect-ratio:1;border-radius:50%;background:#f4e4b7;color:#614819;font:1.05rem/1 Georgia,serif;letter-spacing:.04em}
+.vas-master-profile__identity h2,.vas-master-person h3,.vas-master-visit h3{margin:0;color:var(--ink);font-weight:600;letter-spacing:-.02em;overflow-wrap:anywhere}
+.vas-master-profile__identity h2{font-size:1.12rem;line-height:1.25}
+.vas-master-profile__identity p,.vas-master-profile__hours>span:last-child{font-size:.875rem;line-height:1.45;color:#625b50}
+.vas-master-profile__identity p{margin:3px 0 0}
+.vas-master-profile__hours,.vas-master-profile__rating{border-left:1px solid #e7dcc0;padding-left:17px}
+.vas-master-profile__hours{display:grid;align-content:start;gap:3px}
+.vas-master-profile__hours strong{line-height:1.32;font-size:.91rem}
+.vas-master-profile .vas-rating__details{font-size:.78rem;gap:1px 9px}
+.vas-master-agenda__heading,.vas-master-visit__heading,.vas-master-visit__foot{justify-content:space-between;flex-wrap:wrap}
+.vas-master-agenda__heading h2{font-size:1.4rem}
+.vas-master-total{color:#625b50;font-size:.85rem}
+.vas-master-total b{color:var(--ink);font-variant-numeric:tabular-nums}
+.vas-master-nav{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 16px}
+.vas-master-nav button{min-height:40px;border-radius:40px;background:white;border:1px solid var(--line);font-size:.89rem;line-height:1.2;padding:8px 15px;font-weight:500;max-width:100%}
+.vas-master-nav button[aria-pressed=true]{background:var(--ink);color:white;border-color:var(--ink)}
+.vas-master-nav button[aria-pressed=false]:hover,.vas-master-search:focus-within{border-color:#ad8d49}
+.vas-master-reminder{max-width:100%;margin:1px 0 13px;padding:9px 13px;text-align:left;border:1px solid #e3d3a8;background:#fffae9;border-radius:12px;color:#6b531b;font-size:.91rem;font-weight:550}
+.vas-master-reminder span{flex:1;overflow-wrap:anywhere}
+.vas-master-agenda .notice{margin:0 0 12px}
+.vas-master-days,.vas-master-clients,.vas-master-day{display:grid;gap:9px;min-width:0}
+.vas-master-date{font:600 .85rem/1.4 "Segoe UI",Arial,sans-serif;letter-spacing:0;color:#6b6254;margin:6px 0 0}
+.vas-master-date:first-letter{text-transform:uppercase}
+.vas-master-visit,.vas-master-person{padding:13px 15px;border:1px solid var(--line);border-radius:14px;min-width:0}
+.vas-master-visit__heading{gap:5px 12px}
+.vas-master-visit h3,.vas-master-person h3{font-size:1.04rem;line-height:1.35}
+.vas-master-status{display:inline-block;font-size:.76rem;line-height:1.35;border-radius:1em;padding:3px 8px;white-space:normal}
+.vas-master-status--quiet{background:#f3f1ec;color:#5e574c}
+.vas-master-status--pending{background:#fff0c4;color:#77530d}
+.vas-master-status--active,.vas-master-status--done{background:#e8f0e2;color:#385334}
+.vas-master-services{display:grid;gap:5px;margin:9px 0 8px}
+.vas-master-services>div{display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:baseline;gap:11px;font-size:.94rem;line-height:1.36;overflow-wrap:anywhere}
+.vas-master-time{font-variant-numeric:tabular-nums;font-weight:550;font-size:.9rem;white-space:nowrap;letter-spacing:-.015em}
+.vas-master-visit__foot{border-top:1px solid var(--line);padding-top:8px;color:#625b50;font-size:.84rem;gap:5px 14px}
+.vas-master-visit__foot .outline,.vas-master-modal-actions .outline{white-space:normal;min-height:37px;padding:7px 13px;color:var(--ink)}
+.vas-master-reviewed{gap:4px;color:#42623a;font-size:.83rem}
+.vas-master-note{margin:8px 0 0;color:#625b50;font-size:.84rem}
+.vas-master-empty{display:grid;justify-items:center;align-content:center;gap:5px;text-align:center;padding:24px 12px 25px;border:1px dashed #ded9cc;border-radius:15px;color:#625b50;font-size:.9rem;background:#fdfcf9}
+.vas-master-empty svg{margin-bottom:3px;color:#9a803e}
+.vas-master-empty b{font-size:1rem;color:var(--ink)}
+.vas-master-search{border-radius:12px;border:1px solid var(--line);padding-left:12px;color:#746d61;max-width:360px}
+.vas-master-search input{border:0;background:transparent;padding:10px 12px 10px 0;font-size:.95rem}
+.vas-master-person>span,.vas-master-person>p{font-size:.87rem;color:#625b50}
+.vas-master-person>p{margin:3px 0}
+.vas-master-modal-actions{justify-content:space-between;flex-wrap:wrap}
+@media(max-width:850px){.vas-master-desk{width:100%}.vas-master-profile{grid-template-columns:1fr 1fr}.vas-master-profile__identity{grid-column:1/-1}.vas-master-profile__hours{padding-left:0;border-left:0}}
+@media(max-width:580px){.dashboard.vas-master-desk{padding:0;min-height:100dvh}.vas-master-desk .vas-master-header{padding:14px 18px}.vas-master-content{padding:19px 16px 30px}.vas-master-profile{margin:14px 0 20px;gap:13px 12px;padding:14px;border-radius:14px}.vas-master-profile__rating{padding-left:10px}.vas-master-header__right{gap:9px}.vas-master-nav{gap:5px}.vas-master-nav button{padding:9px 10px;font-size:.84rem}.vas-master-visit,.vas-master-person{padding:11px}.vas-master-visit__foot .outline{min-height:41px}.vas-master-search{max-width:none}}
+@media(max-width:360px){.vas-master-content{padding-inline:13px}.vas-master-profile{gap:11px;grid-template-columns:1fr}.vas-master-profile__rating{padding:9px 0 0;border:0;border-top:1px solid #e7dcc0}.vas-master-services>div{gap:7px}}
+.vas-master-agenda__tools{display:flex;align-items:center;gap:8px;min-width:0}
+.vas-master-sync{height:40px;width:40px;flex:none;border:1px solid var(--line);border-radius:50%;color:#655b49}
+.vas-master-sync:hover:not(:disabled){background:var(--soft);border-color:#ad8d49}
+
