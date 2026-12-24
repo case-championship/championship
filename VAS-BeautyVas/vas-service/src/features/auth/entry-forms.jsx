@@ -90,11 +90,11 @@ function Auth({mode,set,close,done,after,onPending,recovery}){
       {error&&<div role="alert">{error}</div>}
       <button className="primary" disabled={busy}>{busy?'Подождите…':login?'Войти':'Зарегистрироваться'}</button>
     </form>
-    <button type="button" className="link center" disabled={busy} onClick={()=>change(login?'register':'login')}>{login?'Создать аккаунт клиента':'Уже есть аккаунт? Войти'}</button>
+    <button type="button" className="link center" disabled={busy} onClick={()=>change(login?'register':'login')}>{login?'Создать аккаунт':'Уже есть аккаунт? Войти'}</button>
   </Modal>
 }
 function BookingEmailReceipt({queued}){
-  return queued===true?<p className="vas-email-receipt" role="status"><span>Карточка записи с услугами, датой и временем в очереди на отправку по почте.</span></p>:queued===false?<p className="vas-email-receipt" role="status"><span>Почтовое уведомление недоступно. Запись сохранена в сервисе.</span></p>:null
+  return queued===true?<p className="vas-email-receipt" role="status"><span>Карточка записи с услугами, датой и временем в очереди на отправку по почте. Если до визита достаточно времени, мы также пришлём напоминание.</span></p>:queued===false?<p className="vas-email-receipt" role="status"><span>Почтовое уведомление недоступно. Запись сохранена в сервисе.</span></p>:null
 }
 function AdminPortal({data,done}){
   const [setup,setSetup]=useState(false),[busy,wait]=useState(false),[error,warn]=useState('')

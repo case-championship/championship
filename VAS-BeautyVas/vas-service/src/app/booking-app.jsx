@@ -8,7 +8,7 @@ function App(){
   const [step,go]=useState(1),[cat,setCat]=useState('Волосы'),[items,setItems]=useState([])
   const [day,setDay]=useState(''),[start,setStart]=useState(null),[slots,setSlots]=useState({})
   const [auth,show]=useState(null),[after,setAfter]=useState(false),[old,transfer]=useState(null)
-  const [success,confirm]=useState(null),[priority,setPriority]=useState([])
+  const [success,confirm]=useState(null),[priority,setPriority]=useState([]),[overtimeSlots,setOvertimeSlots]=useState([])
   const [mode,setMode]=useState('solo'),[groupEdit,setGroupEdit]=useState(null)
   const [familyDraft,setFamilyDraft]=useState(null),[activationMessage,tell]=useState('')
   const activation=route.query.get('activation'),recoverDraft=useRef(false)
@@ -41,7 +41,7 @@ function App(){
       const dates=Object.keys(latest.slots)
       const sameTime=draft.start!==null&&latest.slots[draft.day]?.includes(draft.start)
       const nextDay=latest.slots[draft.day]?.length?draft.day:dates.find(k=>latest.slots[k].length)||dates[0]||''
-      setSlots(latest.slots);setPriority(latest.prioritySlots||[]);setDay(nextDay);setStart(sameTime?draft.start:null)
+      setSlots(latest.slots);setPriority(latest.prioritySlots||[]);setOvertimeSlots(latest.overtimeSlots||[]);setDay(nextDay);setStart(sameTime?draft.start:null)
       go(sameTime?4:3)
       if(!sameTime&&draft.start!==null)warn('Выбранное время больше недоступно. Выберите другое свободное время.')
     }catch(e){go(2);fail(e)}
@@ -79,7 +79,7 @@ function App(){
   }).catch(fail)},[])
   useEffect(()=>{document.title=route.adminEntry?'Администратор сервиса · VAS':'VAS · '+(data?.salon?.name||'Салон')+' · Онлайн-запись'},[data?.salon])
   function move(n){warn('');go(n)}
-  function reset(n=1){tell('');setFamilyDraft(null);setMode('solo');setGroupEdit(null);setPriority([]);move(n);setItems([]);setDay('');setStart(null);transfer(null);confirm(null);setCat('Волосы')}
+  function reset(n=1){tell('');setFamilyDraft(null);setMode('solo');setGroupEdit(null);setPriority([]);setOvertimeSlots([]);move(n);setItems([]);setDay('');setStart(null);transfer(null);confirm(null);setCat('Волосы')}
   function login(required){show('login');setAfter(required)}
   async function logged(d){
     setData(d);show(null)
@@ -124,7 +124,7 @@ function App(){
       const d=await request('slots',{items,id:visit?.id,slug:visit?.salon||data?.salon?.id||slug})
       const dates=Object.keys(d.slots)
       const nextDay=d.prioritySlots?.[0]?.day||dates.find(dy=>d.slots[dy].length)||dates[0]
-      setPriority(d.prioritySlots||[])
+      setPriority(d.prioritySlots||[]);setOvertimeSlots(d.overtimeSlots||[])
       setDay(day&&d.slots[day]?.length?day:nextDay)
       setSlots(d.slots);setStart(null);transfer(visit)
       go(3);warn(notice)
@@ -177,6 +177,11 @@ function App(){
     else move(step-1)
   }
   function update(v){setItems(v);setStart(null);setDay('');warn('')}
+  function repeatVisit(lines){
+    update(lines.map(({service,master,price,min})=>({service,master,price,min})))
+    setCat(byId(data.services,lines[0].service).category)
+    move(2)
+  }
   const account=step!==6&&<button className="account" disabled={busy} onClick={()=>user?list():login(false)}><Icon name={user?'calendar':'user'} size={18}/>{user?'Мои записи':'Войти'}</button>
   const nav=step<=4
   return <main className="booking">
@@ -192,12 +197,13 @@ function App(){
       </div>
       {activationMessage&&!auth&&<p className="vas-activation-message" role="status">{activationMessage}</p>}
       {step===1&&<FamilyModes mode="solo" onChange={setMode}/>}
-      {step===1&&<Services data={data} items={items} update={update} cat={cat} setCat={setCat}/>}
+      {step===1&&<Services data={data} items={items} update={update} cat={cat} setCat={setCat} onRepeat={repeatVisit}/>}
       {step===2&&<Masters items={items} data={data} update={update}/>}
-      {step===3&&<Times {...{slots,day,setDay,start,setStart,priority}}/>}
+      {step===3&&<Times {...{slots,day,setDay,start,setStart,priority,overtimeSlots}}/>}
       {step===4&&<><h1>{old?'Проверьте перенос':'Проверьте запись'}</h1>
         <div className="scroll review">
           <div className="highlight"><Icon name="calendar" size={23}/><b>{prettyDate(day)} · {clock(start)} – {clock(start+minutes)}</b></div>
+          {isExtraTime(overtimeSlots,day,start)&&<ExtraTimeNote/>}
           <Details items={lines} start={start}/>
           <p>{user?.name}<small>{user?.email}</small></p>
         </div></>}

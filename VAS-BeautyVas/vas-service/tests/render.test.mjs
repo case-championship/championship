@@ -59,8 +59,8 @@ test('React · сайт без карты, переход в VAS, две усл�
   assert.ok(first)
   await click(first.textContent)
   await click('Продолжить')
-  assert.match(root.textContent,/Создать аккаунт клиента/)
-  await click('Создать аккаунт клиента')
+  assert.match(root.textContent,/Создать аккаунт/)
+  await click('Создать аккаунт')
   const form=root.flat().find(n=>n.tagName==='FORM')
   assert.ok(form)
   globalThis.FormData=class extends Map{constructor(){super([['email','test@example.org'],['name','Alice'],['password',crypto.randomUUID()],['consent','on']])}}

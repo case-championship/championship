@@ -1,5 +1,5 @@
 import { addDays, dayOf, overlaps, todayInfo } from '../../public/time.mjs';
-import { ensure, segments, shiftsOf } from './schedule.mjs';
+import { dailyHours, ensure, segments, shiftsOf } from './schedule.mjs';
 
 const HORIZON = 35,
   DAY_MS = 86400000;
@@ -51,7 +51,7 @@ function dayIndex(state, salon, day, now, rows) {
       }
     }
   }
-  return { busy, personal, released, weekday: dayOf(day) };
+  return { busy, personal, released, date: day, weekday: dayOf(day) };
 }
 // A different procedure can fill the gap: the selected master must offer its tariff,
 // and its whole duration must fit starting exactly when the cancelled appointment began.
@@ -97,6 +97,7 @@ function prepare(state, salon, members, together, user) {
         min: rate.min,
         kind,
         shifts,
+        windows: state.overtime?.[m.id],
       });
     }
     // A selected master disappearing is a stale explicit choice. With automatic assignment a
@@ -118,21 +119,19 @@ function prepare(state, salon, members, together, user) {
   return { salon, people, together, owner: user?.id ?? null };
 }
 function candidate(choice, day, from, person, owner, salon, selection) {
-  const { shifts, ...item } = choice,
+  const { shifts, windows, ...item } = choice,
     to = from + item.min,
-    shift = shifts[day.weekday];
+    hours = dailyHours(shifts, salon, day.date, windows?.[day.date]);
   if (
-    !shift?.work ||
-    from < salon.open ||
-    to > salon.close ||
-    from < shift.start ||
-    to > shift.end ||
+    !hours ||
+    from < hours.start ||
+    to > hours.end ||
     collides(day.busy.get(item.master), from, to) ||
     collides(day.personal.get(person), from, to) ||
     (owner && person !== owner && collides(day.personal.get(owner), from, to))
   )
     return null;
-  const part = { ...item, from, to };
+  const part = { ...item, from, to, ...(to > hours.regularEnd ? { overtime: true } : {}) };
   if (selection != null) {
     if (typeof selection === 'string') {
       if (selection !== part.master) return null;
@@ -238,7 +237,7 @@ export function groupPlan(
     addDays(day, 0) !== day ||
     !Number.isInteger(start) ||
     start < salon.open ||
-    start >= salon.close ||
+    start >= 1440 ||
     (start - salon.open) % 15 ||
     !future(day, start, now)
   )
@@ -262,6 +261,7 @@ export function groupPlan(
     start,
     end: Math.max(...parts.map((x) => x.to)),
     together,
+    ...(parts.some((x) => x.overtime) ? { overtime: true } : {}),
     priority: parts.some((x) => isReleased(idx, x)),
     total: Math.round(parts.reduce((n, x) => n + x.price, 0) * 100) / 100,
     members: parts,
@@ -273,6 +273,7 @@ export function groupAvailability(state, salon, members, together, user = null, 
     slots = {},
     options = {},
     prioritySlots = [],
+    overtimeSlots = [],
     byDay = new Map();
   for (const v of state.visits) put(byDay, v.day, v);
   let nearest = null;
@@ -281,18 +282,33 @@ export function groupAvailability(state, salon, members, together, user = null, 
       idx = dayIndex(state, salon, day, now, byDay.get(day) || []);
     slots[day] = [];
     options[day] = [];
-    for (let start = salon.open; start < salon.close; start += 15) {
+    const lastEnd = ctx.people.reduce(
+      (latest, p) =>
+        p.choices.reduce(
+          (n, c) => Math.max(n, dailyHours(c.shifts, salon, day, c.windows?.[day])?.end ?? 0),
+          latest,
+        ),
+      0,
+    );
+    for (let start = salon.open; start < lastEnd; start += 15) {
       if (!future(day, start, now)) continue;
       const parts = findParts(ctx, idx, start);
       if (!parts) continue;
       const priority = parts.some((x) => isReleased(idx, x));
       slots[day].push(start);
-      options[day].push({ start, priority, members: parts });
+      const overtime = parts.some((x) => x.overtime);
+      options[day].push({
+        start,
+        priority,
+        ...(overtime ? { overtime: true } : {}),
+        members: parts,
+      });
+      if (overtime) overtimeSlots.push({ day, start });
       nearest ??= { day, start };
       if (priority) prioritySlots.push({ day, start });
     }
   }
-  return { slots, options, nearest, prioritySlots };
+  return { slots, options, nearest, prioritySlots, overtimeSlots };
 }
 
 // Additive metadata only. The original single-visitor scheduler is unmodified. Call with

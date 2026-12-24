@@ -12,6 +12,7 @@ export const jsxSections = [
   ['features/ratings/rating-form-and-badge.jsx'],
   ['features/portfolio/master-portfolio.jsx'],
   ['shared/delete-confirmation.jsx'],
+  ['features/booking/return-and-overtime.jsx'],
   ['features/booking/individual-and-history.jsx'],
   ['features/booking/family-booking.jsx'],
   ['features/team/master-schedule.jsx'],
@@ -44,4 +45,5 @@ export const styleSources = [
   'styles/booking/master-sort.css',
   'styles/team/master-portfolio.css',
   'styles/auth/email-verification.css',
+  'styles/booking/return-and-overtime.css',
 ]

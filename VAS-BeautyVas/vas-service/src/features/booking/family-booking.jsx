@@ -5,10 +5,19 @@ function FamilyModes({mode,onChange,disabled=false}){
   return <div className="vas-family-modes" role="group" aria-label="Формат записи">{familyModes.map(([id,title])=>
     <button type="button" key={id} disabled={disabled} aria-pressed={mode===id} className={id===mode?'selected':''} onClick={()=>onChange(id)}>{title}</button>)}</div>
 }
-function ReleasedWindows({windows,onPick}){
+function ReleasedWindows({windows,onPick,overtimeSlots=[]}){
   if(!windows?.length)return null
   return <div className="vas-released"><strong>Недавно освободилось</strong><div>{windows.slice(0,3).map(w=>
-    <button type="button" key={w.day+'-'+w.start} onClick={()=>onPick(w.day,w.start)}>{prettyDate(w.day,{day:'numeric',month:'short'})} · {clock(w.start)}</button>)}</div></div>
+    <button type="button" key={w.day+'-'+w.start} onClick={()=>onPick(w.day,w.start)}>{prettyDate(w.day,{day:'numeric',month:'short'})} · {clock(w.start)}{isExtraTime(overtimeSlots,w.day,w.start)&&' · после смены'}</button>)}</div></div>
+}
+function FamilyTimeOptions({options,start,onPick,extra=false}){
+  if(!options.length)return null
+  return <div role="group" aria-label={extra?'Дополнительное время':'Время начала'} className="vas-family-times">
+    {options.map(o=><button type="button" key={o.start} aria-pressed={start===o.start} aria-label={extra?clock(o.start)+' · дополнительное время':undefined}
+      className={start===o.start?'current':''} title={o.priority?'Недавно освободилось':undefined} onClick={()=>onPick(o.start)}>
+      {clock(o.start)}{o.priority&&<i aria-hidden="true"/>}
+    </button>)}
+  </div>
 }
 function FamilyVisitNote({v}){
   return v.group?<small className="vas-family-note"><b>{v.group.mode==='child'?'С ребёнком':'Семейная запись'}</b> · {v.group.label||personLabel(v.group.mode,v.group.index)} · {Number(v.group.index)+1} из {v.group.count}{v.ownerName?' · Владелец: '+v.ownerName:''}</small>:null
@@ -99,6 +108,9 @@ function FamilyBooking({mode,changeMode,data,refresh,history,back,existing,draft
   const ready=members.every((m,i)=>eligible(i).some(s=>s.id===m.service)&&(!m.master||masterList(m.service).some(x=>x.id===m.master)))
   const repeated=together&&members.some((m,i)=>m.master&&members.slice(0,i).some(other=>other.master===m.master))
   const selected=result?.options?.[day]?.find(o=>o.start===start)
+  const optionsToday=result?.options?.[day]||[]
+  const extraOption=o=>o?.overtime===true||isExtraTime(result?.overtimeSlots,day,o?.start)
+  const regularOptions=optionsToday.filter(o=>!extraOption(o)),extraOptions=optionsToday.filter(extraOption)
   const days=Object.keys(result?.options||{}).filter(d=>result.options[d].length).sort()
   const scope={slug:salon.id,mode,together,members,...(editing?{id:initialVisits[0].group.id}:{})}
   function pick(d,n){chooseDay(d);chooseStart(n)}
@@ -182,15 +194,19 @@ function FamilyBooking({mode,changeMode,data,refresh,history,back,existing,draft
         </div></>}
       {stage===2&&<><div className="vas-family-heading"><h1>Свободное время для всех</h1><p>{together?'Все участники начнут одновременно.':'Услуги пройдут по очереди.'}</p></div><div className="scroll vas-family-results">
         {!days.length?<Empty>{together?'Общего свободного времени на ближайшие 35 дней нет.':'За ближайшие 35 дней не удалось найти время для всех в один день.'} {editing?'Попробуйте позже.':'Вернитесь и измените состав услуг или выбор мастеров.'}</Empty>:<>
-          <ReleasedWindows windows={result.prioritySlots} onPick={pick}/>
+          <ReleasedWindows windows={result.prioritySlots} overtimeSlots={result.overtimeSlots} onPick={pick}/>
           <div className="vas-family-date-row"><label className="vas-family-day">День визита<select aria-label="День визита" value={day} onChange={e=>pick(e.target.value,result.options[e.target.value][0].start)}>{days.map(d=><option key={d} value={d}>{prettyDate(d)}</option>)}</select></label>
-          {result.nearest&&<button type="button" className="vas-family-nearest" onClick={()=>pick(result.nearest.day,result.nearest.start)}><span>Ближайшее время</span><b>{prettyDate(result.nearest.day,{day:'numeric',month:'short'})} · {clock(result.nearest.start)}</b></button>}</div>
-          <div className="vas-family-times" role="group" aria-label="Время начала">{(result.options[day]||[]).map(o=><button type="button" key={o.start} aria-pressed={start===o.start} className={start===o.start?'current':''} title={o.priority?'Недавно освободилось':undefined} onClick={()=>chooseStart(o.start)}>{clock(o.start)}{o.priority&&<i aria-hidden="true"/>}</button>)}</div>
+          {result.nearest&&<button type="button" className="vas-family-nearest" onClick={()=>pick(result.nearest.day,result.nearest.start)}><span>Ближайшее время</span><b>{prettyDate(result.nearest.day,{day:'numeric',month:'short'})} · {clock(result.nearest.start)}{isExtraTime(result.overtimeSlots,result.nearest.day,result.nearest.start)&&' · после смены'}</b></button>}</div>
+          <FamilyTimeOptions options={regularOptions} start={start} onPick={chooseStart}/>
+          {extraOptions.length>0&&<div className="vas-extra-times"><strong>Дополнительное время</strong><p>Один или несколько мастеров открыли приём после смены.</p>
+            <FamilyTimeOptions options={extraOptions} start={start} onPick={chooseStart} extra/>
+          </div>}
           {selected&&<section className="vas-family-summary"><h2 className="vas-family-subhead">Ваши мастера</h2><FamilyPlan option={selected} mode={mode} branch={salon.id}/></section>}
         </>}
       </div></>}
       {stage===3&&selected&&<><div className="vas-family-heading"><h1>{editing?'Проверьте перенос':'Проверьте записи'}</h1><p>{members.length} чел. · {together?'Одно время':'По очереди'}</p></div><div className="scroll vas-family-review">
         <div className="vas-family-review-date"><Icon name="calendar" size={20}/><div><b>{prettyDate(day)} · {clock(selected.start)} МСК</b><small>{salon.name} · {salon.address}</small></div></div><FamilyPlan option={selected} mode={mode} branch={salon.id}/>
+        {extraOption(selected)&&<ExtraTimeNote group/>}
         <p className="hint">Все записи {editing?'переносятся':'подтверждаются'} вместе.</p>
       </div></>}
       {stage===4&&<div className="scroll success vas-family-success"><span className="tick"><Icon name="check" size={30}/></span><h1>{editing?'Записи перенесены':'Все записаны'}</h1>

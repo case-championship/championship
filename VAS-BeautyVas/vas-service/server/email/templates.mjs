@@ -84,9 +84,17 @@ export function activationMessage(link, expiresAt) {
   };
 }
 
-export function appointmentMessage(branch, visits, moved) {
-  const title = moved ? 'Запись перенесена' : 'Запись подтверждена';
-  const lead = moved ? 'Ваша запись перенесена. Новые дата и время:' : 'Ваша запись подтверждена.';
+export function appointmentMessage(branch, visits, moved, reminder = false) {
+  const title = reminder
+    ? 'Напоминание о записи'
+    : moved
+      ? 'Запись перенесена'
+      : 'Запись подтверждена';
+  const lead = reminder
+    ? 'Напоминаем о предстоящем визите.'
+    : moved
+      ? 'Ваша запись перенесена. Новые дата и время:'
+      : 'Ваша запись подтверждена.';
   const date = visits[0].day.split('-').reverse().join('.');
   const start = clock(Math.min(...visits.map((visit) => visit.start))) + ' (МСК, UTC+3)';
   const link = publicBaseUrl() + '/s/' + encodeURIComponent(branch.id);

@@ -17,7 +17,7 @@ function choices(item,masters,sort='price'){
     return byPrice(a,b)
   })
 }
-function Services({data,items,update,cat,setCat}){
+function Services({data,items,update,cat,setCat,onRepeat}){
   const [query,search]=useState(null)
   const {services,masters}=data
   const cats=unique(services.map(s=>s.category))
@@ -31,6 +31,7 @@ function Services({data,items,update,cat,setCat}){
     </div>
     {query===null&&<Tabs list={cats} value={current} select={setCat} counts={Object.fromEntries(cats.map(c=>[c,items.filter(x=>byId(services,x.service)?.category===c).length]))}/>}
     <div className="list scroll" key={current}>
+      {!items.length&&query===null&&<RepeatVisitCard data={data} onPick={onRepeat}/>}
       {found.map(s=>{
         const pool=choices(s,masters),chosen=items.find(i=>i.service===s.id),first=pool[0]
         if(!first)return null
@@ -51,6 +52,7 @@ function Services({data,items,update,cat,setCat}){
 }
 function Masters({items,data,update}){
   const [opened,open]=useState(0),[sort,setSort]=useState('price')
+  const remembered=repeatableSelection(data)||[]
   const criterion=vasRatingFields.find(([key])=>key===sort)
   function shift(i,j){
     const next=[...items];[next[i],next[j]]=[next[j],next[i]]
@@ -78,18 +80,20 @@ function Masters({items,data,update}){
             if(i<items.length-1)open(i+1)
           }}>
             <span className={'avatar a'+n}>{m.name.split(' ').slice(0,2).map(s=>s[0]).join('')}</span>
-            <span className="name">{m.name}<small>{m.job}</small><RatingBadge rating={m.rating} label="Рейтинг специалиста" details={master.id===m.id}/>{criterion&&master.id!==m.id&&<small className="vas-sort-score">{criterion[1]}: <b>{Number.isFinite(m.rating?.[sort])&&m.rating.count>0?vasRatingValue.format(m.rating[sort]):'Нет оценки'}</b></small>}</span><span className="price">{cost(rate.price)}<small>{duration(rate.min)}</small></span><i className="radio"/>
+            <span className="name">{m.name}<small>{m.job}</small>{remembered.some(x=>x.service===svc.id&&x.master===m.id)&&<small className="vas-known-master"><Icon name="check" size={13}/>Вы уже были у этого мастера</small>}<RatingBadge rating={m.rating} label="Рейтинг специалиста" details={master.id===m.id}/>{criterion&&master.id!==m.id&&<small className="vas-sort-score">{criterion[1]}: <b>{Number.isFinite(m.rating?.[sort])&&m.rating.count>0?vasRatingValue.format(m.rating[sort]):'Нет оценки'}</b></small>}</span><span className="price">{cost(rate.price)}<small>{duration(rate.min)}</small></span><i className="radio"/>
           </button><PortfolioLink branch={data.salon.id} master={m}/></div>
         })}
       </section>
     })}
     </div></>
 }
-function Times({slots,day,setDay,start,setStart,priority=[]}){
+function Times({slots,day,setDay,start,setStart,priority=[],overtimeSlots=[]}){
   const dates=Object.keys(slots)
   const [week,move]=useState(Math.max(0,Math.floor(dates.indexOf(day)/7)))
   const seven=dates.slice(week*7,week*7+7)
   const visible=seven.includes(day)?day:seven.find(d=>slots[d].length)||seven[0]
+  const asExtra=n=>isExtraTime(overtimeSlots,visible,n)
+  const extra=(slots[visible]||[]).filter(asExtra)
   function jump(w){
     move(w)
     const days=dates.slice(w*7,w*7+7)
@@ -102,15 +106,19 @@ function Times({slots,day,setDay,start,setStart,priority=[]}){
     move(Math.floor(i/7));setDay(d);setStart(n)
   }
   return <><h1>Дата и время</h1>
-    <ReleasedWindows windows={priority} onPick={pickReleased}/>
+    <ReleasedWindows windows={priority} overtimeSlots={overtimeSlots} onPick={pickReleased}/>
     <div className="calendarHead"><b>{prettyDate(visible,{month:'long',year:'numeric'})}</b><span>МСК</span><Tool name="back" label="Предыдущая неделя" disabled={!week} onClick={()=>jump(week-1)}/><Tool name="next" label="Следующая неделя" disabled={week>=4} onClick={()=>jump(week+1)}/></div>
     <div className="days">{seven.map(d=><button key={d} title={prettyDate(d)} disabled={!slots[d].length} className={d===visible?'current':''} aria-pressed={d===visible} onClick={()=>{setDay(d);setStart(null)}}>{prettyDate(d,{weekday:'short'})}<b>{Number(d.slice(-2))}</b></button>)}</div>
     <div className="scroll times" key={visible}>
       {[[0,720,'Утро'],[720,1080,'День'],[1080,1440,'Вечер']].map(([from,to,label])=>{
-        const list=slots[visible].filter(x=>x>=from&&x<to)
+        const list=(slots[visible]||[]).filter(x=>x>=from&&x<to&&!asExtra(x))
         return list.length?<div key={label}><strong>{label}</strong><div className="hours">{list.map(n=><button className={start===n?'current':''} key={n} aria-pressed={start===n} onClick={()=>{setDay(visible);setStart(n)}}>{clock(n)}</button>)}</div></div>:null
       })}
-      {!slots[visible].length&&<Empty>{Object.values(slots).some(a=>a.length)?'На этой неделе свободного времени нет. Выберите другую неделю.':'Нет общего времени на ближайшие 35 дней. Измените порядок услуг или выберите других мастеров.'}</Empty>}
+      {extra.length>0&&<div className="vas-extra-times"><strong>Дополнительное время</strong>
+        <p>Мастер открыл эти часы после обычной смены.</p>
+        <div className="hours">{extra.map(n=><button type="button" key={n} className={start===n?'current':''} aria-label={clock(n)+' · дополнительное время'} aria-pressed={start===n} onClick={()=>{setDay(visible);setStart(n)}}>{clock(n)}</button>)}</div>
+      </div>}
+      {!slots[visible]?.length&&<Empty>{Object.values(slots).some(a=>a.length)?'На этой неделе свободного времени нет. Выберите другую неделю.':'Нет общего времени на ближайшие 35 дней. Измените порядок услуг или выберите других мастеров.'}</Empty>}
     </div></>
 }
 function Visit({v,actions,children}){

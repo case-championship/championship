@@ -1,15 +1,12 @@
 import nodemailer from 'nodemailer';
 import { randomUUID } from 'node:crypto';
 
-// Use a single recipient. Never interpret a user supplied address as a list or display name.
-// Supports common ASCII email addresses, including + aliases.
-export const isMailAddress = (value) =>
-  typeof value === 'string' &&
-  value.length <= 254 &&
-  /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/i.test(
-    value,
-  ) &&
-  !value.includes('..');
+import { lookup } from 'node:dns/promises';
+import { isIP } from 'node:net';
+import { isMailAddress } from './address.mjs';
+import { currentReminder } from './reminders.mjs';
+
+export { isMailAddress };
 const parseBool = (value, fallback) =>
   value === undefined || value === '' ? fallback : String(value).toLowerCase() === 'true';
 export async function enqueueEmail(c, { kind, to, subject, text, html = null, expiresAt = null }) {
@@ -80,10 +77,26 @@ export function smtpSettings(env = process.env) {
   };
 }
 
+// Opt-in system IPv4 lookup avoids waiting for an unavailable IPv6 DNS resolver.
+// TLS SNI and certificate hostname verification still use the configured SMTP hostname.
+export async function connectSmtpTransport(settings, env = process.env) {
+  const { host } = settings.options;
+  if (parseBool(env.SMTP_USE_SYSTEM_IPV4, false) && !isIP(host)) {
+    const { address } = await lookup(host, { family: 4 });
+    return nodemailer.createTransport({
+      ...settings.options,
+      host: address,
+      servername: host,
+      tls: { ...settings.options.tls, servername: host, rejectUnauthorized: true },
+    });
+  }
+  return nodemailer.createTransport(settings.options);
+}
+
 export function createMailer(db, { env = process.env, transport = null, interval = 5000 } = {}) {
   const settings = smtpSettings(env);
   const enabled = settings.enabled;
-  const smtp = enabled ? transport || nodemailer.createTransport(settings.options) : null;
+  let smtp = enabled ? transport : null;
   let timer = null,
     running = null,
     closed = false;
@@ -111,13 +124,27 @@ export function createMailer(db, { env = process.env, transport = null, interval
         await c.query('COMMIT');
         return true;
       }
+      const message =
+        row.kind === 'reminder'
+          ? await currentReminder(c, row)
+          : { subject: row.subject, text: row.body, html: row.html_body };
+      if (!message) {
+        await c.query(
+          `UPDATE vas_app.email_outbox SET failed_at=clock_timestamp(),last_error='no-longer-applicable',
+          subject=NULL,body=NULL,html_body=NULL WHERE id=$1`,
+          [row.id],
+        );
+        await c.query('COMMIT');
+        return true;
+      }
       try {
+        if (!smtp) smtp = await connectSmtpTransport(settings, env);
         const result = await smtp.sendMail({
           from: { name: 'VAS’', address: settings.from },
           to: { address: row.recipient, name: '' },
-          subject: row.subject,
-          text: row.body,
-          ...(row.html_body ? { html: row.html_body } : {}),
+          subject: message.subject,
+          text: message.text,
+          ...(message.html ? { html: message.html } : {}),
           messageId: '<' + row.id + '@vas.local>',
           disableFileAccess: true,
           disableUrlAccess: true,
@@ -129,6 +156,10 @@ export function createMailer(db, { env = process.env, transport = null, interval
           [row.id],
         );
       } catch (error) {
+        if (!transport) {
+          smtp?.close?.();
+          smtp = null;
+        }
         const attempts = row.attempts + 1;
         // Store only a stable non-sensitive failure code, never SMTP payload, credential or address.
         const reason =

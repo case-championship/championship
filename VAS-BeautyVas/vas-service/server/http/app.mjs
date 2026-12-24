@@ -5,6 +5,20 @@ import { sessionCookie } from '../auth/credentials.mjs';
 import { dispatchAction } from './api.mjs';
 import { checkEnvelope, checkActionBody, portfolioBodyLimit, publicError } from './protocol.mjs';
 
+// Text and labels are rendered by React; do not allow inline JavaScript as a fallback.
+const contentPolicy = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: https:",
+  "font-src 'self' data:",
+  "connect-src 'self'",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'self'",
+].join('; ');
+const utf8 = new TextDecoder('utf-8', { fatal: true });
+
 const publicDirectory = fileURLToPath(new URL('../../public/', import.meta.url));
 const spaRoutes = /^\/(?:admin\/?|(?:s|salon)\/[a-z0-9-]+\/?)?$/;
 const assetRoutes = /^\/(?:vendor\/)?[a-z0-9_-]+\.(?:mjs|js|css|html|webp|ico)$/;
@@ -26,7 +40,7 @@ function createApiRouter(db) {
     inflate: false,
     verify(req, _res, buffer) {
       // The upload ceiling is bytes; ordinary actions historically use JS string length.
-      req.bodyCharacters = buffer.toString('utf8').length;
+      req.bodyCharacters = utf8.decode(buffer).length;
     },
   });
 
@@ -43,11 +57,14 @@ function createApiRouter(db) {
   router.get('/activate', async (req, res) => {
     if (/prefetch|prerender/i.test([req.get('Purpose'), req.get('Sec-Purpose')].join(' ')))
       return res.status(204).end();
+    if (typeof req.query.token !== 'string' || !/^[a-f0-9]{64}$/.test(req.query.token))
+      return res.redirect(303, '/s/branch-1?activation=invalid');
     const result = await dispatchAction(
       db,
       { action: 'activateEmail', token: req.query.token },
       {
         local: true,
+        allowSetup: req.vasAllowSetup,
         cookie: req.get('Cookie'),
       },
     );
@@ -60,6 +77,8 @@ function createApiRouter(db) {
   router.all('/api', (req, res, next) => {
     res.set({ 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
     // Derive the target from the request destination, never from the browser's Origin.
+    if (req.method === 'POST' && req.get('Sec-Fetch-Site') === 'cross-site')
+      return res.status(403).json({ error: 'Нет доступа' });
     const expected = req.vasOrigin;
     checkEnvelope(
       req.method,
@@ -76,6 +95,7 @@ function createApiRouter(db) {
     checkActionBody(req.body, req.bodyCharacters);
     const result = await dispatchAction(db, req.body, {
       local: true,
+      allowSetup: req.vasAllowSetup,
       cookie: req.get('Cookie'),
       ownerHeader: req.get('oai-authenticated-user-id'),
       clientIp: req.get('cf-connecting-ip'),
@@ -135,6 +155,13 @@ export function createApp({ db, port = 4173, preview = false }) {
   if (preview || usePublicProxy) app.set('trust proxy', 'loopback');
 
   app.use((req, res, next) => {
+    res.set({
+      'Content-Security-Policy': contentPolicy + (preview ? '' : "; frame-ancestors 'self'"),
+      'Referrer-Policy': 'no-referrer',
+      'X-Content-Type-Options': 'nosniff',
+      'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+    });
+    if (!preview) res.set('X-Frame-Options', 'SAMEORIGIN');
     const expectedPort = port || req.socket.localPort;
     const host = req.get('Host');
     const localHosts = ['127.0.0.1:' + expectedPort, 'localhost:' + expectedPort];
@@ -142,6 +169,16 @@ export function createApp({ db, port = 4173, preview = false }) {
     const forwardedProto = req.get('X-Forwarded-Proto');
     const peer = req.socket.remoteAddress || '';
     const localPeer = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(peer);
+    // The setup wizard is local only. Public deployments create the first admin via ADD-ADMIN.cmd.
+    req.vasAllowSetup =
+      !preview &&
+      !usePublicProxy &&
+      localPeer &&
+      localHosts.includes(host) &&
+      !forwardedHost &&
+      !forwardedProto &&
+      !req.get('Forwarded') &&
+      !req.get('X-Forwarded-For');
     if (
       usePublicProxy &&
       localPeer &&

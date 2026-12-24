@@ -2,9 +2,10 @@ const vasHostSections={visits:'Записи',clients:'Клиенты',master:'М
 function HostBooking({data,clients,clientId,old,close,done}){
   const [step,go]=useState(old?4:clientId?2:1),[client,pick]=useState(old?.client||clientId||''),[items,setItems]=useState([]),[cat,setCat]=useState('')
   const [slots,setSlots]=useState(null),[day,setDay]=useState(''),[start,setStart]=useState(null),[busy,wait]=useState(false),[error,warn]=useState('')
+  const [overtimeSlots,setOvertimeSlots]=useState([])
   const lock=useRef(false),alive=useRef(true),salon=data.salon
   const activeMasters=data.masters.filter(m=>m.active!==false&&!m.archived&&m.salon===salon.id)
-  const catalog={masters:activeMasters,services:data.services.filter(s=>s.salon===salon.id&&s.active!==false&&!s.archived&&activeMasters.some(m=>m.rates?.[s.id]))}
+  const catalog={salon,masters:activeMasters,services:data.services.filter(s=>s.salon===salon.id&&s.active!==false&&!s.archived&&activeMasters.some(m=>m.rates?.[s.id]))}
   const person=clients.find(c=>c.id===client),lines=old?.items||items.map(x=>({...x,who:byId(catalog.masters,x.master)?.name||'',name:byId(catalog.services,x.service)?.name||''}))
   const title=old?'Перенести запись':'Новая запись',total=sum(lines,'price'),minutes=sum(lines,'min'),name=person?.name||old?.clientName||'Клиент'
   const params=()=>old?{id:old.id,slug:salon.id}:{slug:salon.id,client,items}
@@ -13,7 +14,7 @@ function HostBooking({data,clients,clientId,old,close,done}){
     if(lock.current)return
     lock.current=true;wait(true);warn('');setSlots(null);setDay('');setStart(null)
     try{const response=await request('slots',params());if(!alive.current)return
-      const s=response.slots||{};setSlots(s);const first=Object.keys(s).find(d=>s[d]?.length)||Object.keys(s)[0]||'';setDay(first);go(4);warn(msg)
+      const s=response.slots||{};setSlots(s);setOvertimeSlots(response.overtimeSlots||[]);const first=Object.keys(s).find(d=>s[d]?.length)||Object.keys(s)[0]||'';setDay(first);go(4);warn(msg)
     }catch(e){if(alive.current)warn(e.message||'Не удалось загрузить время.')}
     finally{lock.current=false;if(alive.current)wait(false)}
   }
@@ -32,8 +33,8 @@ function HostBooking({data,clients,clientId,old,close,done}){
     {step>1&&step<5&&<div className="vas-host-person-line"><Icon name="user" size={15}/><span>{name}</span></div>}
     {step===2&&<Services data={catalog} items={items} update={setItems} cat={cat} setCat={setCat}/>}
     {step===3&&<Masters items={items} data={catalog} update={setItems}/>}
-    {step===4&&(slots&&Object.keys(slots).length?<Times key={Object.keys(slots)[0]} {...{slots,day,setDay,start,setStart}}/>:<div className="vas-host-pick"><h3>Дата и время</h3><p>{busy?'Проверяем расписание…':'Не удалось показать свободное время.'}</p>{!busy&&<button type="button" className="outline" onClick={()=>loadSlots()}>Обновить время</button>}</div>)}
-    {step===5&&<div className="vas-host-check"><h3>{old?'Проверьте перенос':'Проверьте запись'}</h3><div className="highlight"><Icon name="calendar" size={21}/><span><b>{prettyDate(day)} · {clock(start)}–{clock(start+minutes)}</b><small>{name} · {salon.name}</small></span></div><Details items={lines} start={start}/><div className="vas-host-book-total">Итого <strong>{cost(total)} · {duration(minutes)}</strong></div></div>}
+    {step===4&&(slots&&Object.keys(slots).length?<Times key={Object.keys(slots)[0]} {...{slots,day,setDay,start,setStart,overtimeSlots}}/>:<div className="vas-host-pick"><h3>Дата и время</h3><p>{busy?'Проверяем расписание…':'Не удалось показать свободное время.'}</p>{!busy&&<button type="button" className="outline" onClick={()=>loadSlots()}>Обновить время</button>}</div>)}
+    {step===5&&<div className="vas-host-check"><h3>{old?'Проверьте перенос':'Проверьте запись'}</h3><div className="highlight"><Icon name="calendar" size={21}/><span><b>{prettyDate(day)} · {clock(start)}–{clock(start+minutes)}</b><small>{name} · {salon.name}</small></span></div>{isExtraTime(overtimeSlots,day,start)&&<ExtraTimeNote/>}<Details items={lines} start={start}/><div className="vas-host-book-total">Итого <strong>{cost(total)} · {duration(minutes)}</strong></div></div>}
     {error&&<div role="alert">{error}</div>}
     <div className="vas-host-book-actions"><button type="button" className="outline" disabled={busy} onClick={(step===1||(old&&step===4))?dismiss:prev}>{(step===1||(old&&step===4))?'Закрыть':'Назад'}</button>
       <button type="button" className="primary" disabled={busy||(step===1&&!client)||(step===2&&!items.length)||(step===4&&(start===null||!day))} onClick={()=>{if(step===5)save();else if(step===3)loadSlots();else{warn('');go(step+1)}}}>{busy?'Подождите…':step===5?(old?'Подтвердить перенос':'Подтвердить запись'):step===3?'Выбрать время':'Продолжить'}</button>
@@ -74,7 +75,7 @@ function HostWorkspace({data,refresh,logout}){
         {(tab==='clients'||tab==='employee')&&<p className="vas-host-contact">{[x.phone,x.email].filter(Boolean).join(' · ')||'Контакты не указаны'}</p>}
         {tab==='clients'&&<><span className="vas-host-muted">Записей в этом салоне: {visits.filter(v=>v.client===x.id).length}</span><RatingBadge rating={x.rating} label="Рейтинг в этом салоне" details/></>}
         {tab==='service'&&<p>{x.category} · Мастеров: {masters.filter(m=>m.active!==false&&m.rates?.[x.id]).length}</p>}
-        {tab==='master'&&<><p>{x.job} · Услуг: {Object.keys(x.rates||{}).length}</p><RatingBadge label="Рейтинг мастера" rating={x.rating} details/><MasterPrivateDetails record={x}/><details className="vas-host-week"><summary>Рабочий график</summary><MasterWeekView master={x} salon={salon}/></details><div className="vas-host-access"><span>{x.account?(x.account.active&&x.active!==false?'Вход разрешён':'Вход отключён')+' · '+x.account.email:'Вход мастера не настроен'}</span><div className="vas-host-card-buttons"><button type="button" className="outline" aria-label={'Доступ мастера: '+x.name} onClick={()=>setAccess(x)}>Доступ мастера</button>{x.account&&x.accountId&&<DeleteAction type="masterAccount" name={x.name} onClick={()=>deletion('masterAccount',x)}/>}</div></div></>}
+        {tab==='master'&&<><p>{x.job} · Услуг: {Object.keys(x.rates||{}).length}</p><RatingBadge label="Рейтинг мастера" rating={x.rating} details/><MasterPrivateDetails record={x}/><details className="vas-host-week"><summary>Рабочий график</summary><MasterWeekView master={x} salon={salon}/></details><OvertimeControl master={x} salon={salon} today={data.today} refresh={refresh}/><div className="vas-host-access"><span>{x.account?(x.account.active&&x.active!==false?'Вход разрешён':'Вход отключён')+' · '+x.account.email:'Вход мастера не настроен'}</span><div className="vas-host-card-buttons"><button type="button" className="outline" aria-label={'Доступ мастера: '+x.name} onClick={()=>setAccess(x)}>Доступ мастера</button>{x.account&&x.accountId&&<DeleteAction type="masterAccount" name={x.name} onClick={()=>deletion('masterAccount',x)}/>}</div></div></>}
         </div><div className="vas-host-card-buttons">{tab==='clients'?x.active!==false&&available&&<button type="button" className="outline" aria-label={'Записать клиента: '+x.name} onClick={()=>startBooking(x.id)}>Записать</button>:<><Tool name="edit" label={'Изменить '+x.name} onClick={()=>setEditor({type:tab,record:x})}/><DeleteAction type={tab} name={x.name} onClick={()=>deletion(tab,x)}/></>}</div></article>)}</div>}
     </>}
     </div>

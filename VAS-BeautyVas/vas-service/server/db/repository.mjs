@@ -58,7 +58,10 @@ const snapshot = `
  SELECT r.*,l.appointment_id,COALESCE(l.client_politeness,d.politeness) AS client_politeness
  FROM public.client_punctuality_ratings r LEFT JOIN vas_app.review_links l ON l.client_rating_id=r.id
  LEFT JOIN vas_app.client_rating_details d ON d.client_rating_id=r.id ORDER BY r.id;
- SELECT * FROM vas_app.sessions; SELECT * FROM vas_app.login_limits`;
+ SELECT * FROM vas_app.sessions; SELECT * FROM vas_app.login_limits;
+ SELECT master_id, work_day::text AS day, start_min, end_min FROM vas_app.master_overtime
+ WHERE work_day BETWEEN (CURRENT_TIMESTAMP AT TIME ZONE 'Europe/Moscow')::date
+ AND (CURRENT_TIMESTAMP AT TIME ZONE 'Europe/Moscow')::date + 34 ORDER BY master_id, work_day`;
 export async function readState(c) {
   const [
     branches,
@@ -74,6 +77,7 @@ export async function readState(c) {
     feedback,
     sessions,
     limits,
+    extraHours,
   ] = (await c.query(snapshot)).map((t) => t.rows);
   const branchesById = byId(branches),
     servicesById = byId(services);
@@ -288,7 +292,13 @@ export async function readState(c) {
       else independent.push({ client, salon: masterById.get(master).salon, mark });
     }
   }
+  const overtime = {};
+  for (const row of extraHours) {
+    const dates = (overtime['m-' + row.master_id] ??= {});
+    dates[row.day] = { day: row.day, start: row.start_min, end: row.end_min };
+  }
   const state = {
+    overtime,
     salons,
     services: [...scoped.values()],
     masters,

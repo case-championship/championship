@@ -10,7 +10,7 @@ import {
 import {
   lineItems,
   segments,
-  availability,
+  singleAvailability,
   upcoming,
   checkHours,
   ensure,
@@ -18,6 +18,8 @@ import {
   legacyHours,
 } from '../booking/schedule.mjs';
 import { sum, todayInfo } from '../../public/time.mjs';
+import { repeatSuggestion } from '../booking/repeat.mjs';
+import { setOvertime, pruneStaleOvertime } from '../booking/overtime.mjs';
 import { familyAction } from '../booking/family.mjs';
 import { singleRecommendations, isChildService } from '../booking/group-schedule.mjs';
 import {
@@ -320,6 +322,7 @@ function view(state, u, id, canSetup) {
     setup: canSetup && !state.users.some((x) => x.role === 'admin'),
     today,
   };
+  if (u?.role === 'client') out.repeatSuggestion = repeatSuggestion(state, u, salon, today);
   if (admin || u?.role === 'employee') out.ratingEntries = ratingEntries(state, u);
   if (admin || host) {
     out.salons = (admin ? state.salons.filter((s) => !s.archived) : [salon]).map((s) =>
@@ -375,7 +378,9 @@ function view(state, u, id, canSetup) {
           shifts,
           ...legacyHours(shifts, salon),
           rating: aggregate(ratings.masters, m.id, marksMaster),
-          ...(staff || personal || admin ? personnelFields(m) : {}),
+          ...(staff || personal || admin
+            ? { ...personnelFields(m), overtime: Object.values(state.overtime?.[m.id] || {}) }
+            : {}),
           ...(staff
             ? { account: access.get(m.id) || null, accountId: accessId.get(m.id) || null }
             : {}),
@@ -674,6 +679,10 @@ async function run(state, b, sid, scope, connection) {
       );
     return { data: action === 'groupSlots' ? result : { ...out(), ...result } };
   }
+  if (action === 'overtime') {
+    await setOvertime(connection, state, u, b, todayInfo(now));
+    return { data: out() };
+  }
   if (action === 'ratingModerate') {
     role('admin', 'employee');
     ensure(typeof id === 'string' && /^(?:mr|cr)-[0-9]{1,19}$/.test(id), 'Оценка не найдена', 404);
@@ -864,8 +873,11 @@ async function run(state, b, sid, scope, connection) {
         } else for (const row of linked) row.logoUrl = salon.logoUrl;
       }
     }
-    if (!old || salon.open !== old.open || salon.close !== old.close)
+    if (!old || salon.open !== old.open || salon.close !== old.close) {
       checkHours(state, salon, false);
+      for (const m of state.masters.filter((m) => m.salon === salon.id))
+        await pruneStaleOvertime(connection, state, m, salon);
+    }
     save(state.salons, salon);
     return () => ({ data: out() });
   } else if (action === 'masterAccount') {
@@ -986,6 +998,7 @@ async function run(state, b, sid, scope, connection) {
         data.rates[key] = { price: r.price, min: num(r.min, 5, 720) };
       }
       checkHours(state, data, true);
+      await pruneStaleOvertime(connection, state, data, salon);
     } else {
       ensure(
         !state.services.some(
@@ -1114,9 +1127,15 @@ async function run(state, b, sid, scope, connection) {
     } else if (Object.hasOwn(b, 'client'))
       ensure(customer && b.client === customer.id, 'Нельзя выбрать чужого клиента', 403);
     const items = old?.items || lineItems(state, b.slug, b.items);
-    const slots = availability(state, salon, items, customer, old?.id);
+    const { slots, overtimeSlots } = singleAvailability(state, salon, items, customer, old?.id);
     if (action === 'slots')
-      return { data: { slots, prioritySlots: singleRecommendations(state, salon, items, slots) } };
+      return {
+        data: {
+          slots,
+          overtimeSlots,
+          prioritySlots: singleRecommendations(state, salon, items, slots),
+        },
+      };
     role('client', 'host');
     ensure(
       typeof b.day === 'string' && Object.hasOwn(slots, b.day) && slots[b.day].includes(b.start),
@@ -1152,14 +1171,18 @@ const readOnlyActions = new Set([
 const notifyAfterCommit = new Set(['register', 'resendActivation', 'book', 'groupBook']);
 
 /** A single business transaction, independent of the HTTP transport. */
-export async function dispatchAction(db, body, { cookie, local = false, ownerHeader, clientIp }) {
+export async function dispatchAction(
+  db,
+  body,
+  { cookie, local = false, ownerHeader, clientIp, allowSetup = true },
+) {
   const tokenValue = cookie?.match(/(?:^|; *)beautyvas_sid=([a-f0-9]{64})/)?.[1] || '';
   const sessionId = await digest(tokenValue);
   const owner = local ? 'local' : ownerHeader || '';
   const scope = {
     mailEnabled: db.mailer?.enabled === true,
     owner,
-    setup: Boolean(owner),
+    setup: Boolean(owner) && allowSetup,
     originKey: local ? 'local' : clientIp || owner,
   };
   const result = await transact(

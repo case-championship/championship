@@ -38,7 +38,7 @@ VAS-BeautyVas/
 | «Вместе», «С ребёнком», выпадающие списки услуг и мастеров | [booking/family-booking.jsx](../src/features/booking/family-booking.jsx), [стили списков](../src/styles/booking/family-select.css); подбор времени — [group-schedule.mjs](../server/booking/group-schedule.mjs), запись и отмена — [family.mjs](../server/booking/family.mjs). |
 | Портфолио, редактор работ и просмотр отзывов | [features/portfolio/master-portfolio.jsx](../src/features/portfolio/master-portfolio.jsx), [стили](../src/styles/team/master-portfolio.css), [сервер](../server/http/portfolio.mjs), [миграция 08](../database/08_master_portfolio.sql). |
 | Оценки и их модерация, кабинеты сотрудников | [features/ratings/](../src/features/ratings/) и [features/team/](../src/features/team/); правила доступа проверяет [серверный API](../server/http/api.mjs). |
-| Электронная почта | [server/email/mailer.mjs](../server/email/mailer.mjs), [настройка SMTP](EMAIL.md), миграции 09–12. |
+| Электронная почта | [server/email/mailer.mjs](../server/email/mailer.mjs), [настройка SMTP](EMAIL.md), миграции 09–13. |
 | Вход, регистрация и согласие | [Формы](../src/features/auth/entry-forms.jsx), [работа с паролями и сессиями](../server/auth/credentials.mjs), [серверная проверка](../server/http/api.mjs), [текст согласия](../public/consent.html). Перед обновлением текста прочитайте [памятку](../PERSONAL-DATA.md). |
 | Цвета, отступы, адаптивность сервиса | [src/styles/](../src/styles/). Правьте исходники, а не сгенерированные `public/app.js` и `public/style.css`. После изменений — `npm run build` из `vas-service/`. Новый исходный файл включите в [манифест](../src/manifest.mjs). |
 | Таблицы, обновления, диагностика | [database/](../database/) и [порядок применения SQL](DATABASE.md). Настройки подключения берутся из окружения или `vas-service/.env`. |
@@ -65,3 +65,5 @@ VAS-BeautyVas/
 ## Форматирование backend
 
 Серверные модули VAS’, скрипты установки и local.mjs оформлены Prettier (2 пробела, одинарные кавычки, явные точки с запятой). Из `vas-service/` выполните `npm ci`, затем `npm run format:backend` для форматирования или `npm run format:check` для проверки. SQL-скрипты и frontend в этот процесс не входят.
+
+Серверные проверки входных данных находятся в `server/http/validation.mjs`; [описание мер безопасности](SECURITY.md).

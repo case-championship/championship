@@ -55,43 +55,74 @@ export function segments(items, start) {
     return { ...item, from, to: start };
   });
 }
-export function availability(state, salon, items, user, skip = null, now = todayInfo()) {
+// The exact regular end is part of the approval. Moving the weekly shift does not
+// silently move the approved extra time with it. An exception never creates a day-off shift.
+export function dailyHours(shifts, salon, day, extra) {
+  const shift = shifts?.[dayOf(day)];
+  if (!shift?.work) return null;
+  const start = Math.max(salon.open, shift.start);
+  const regularEnd = Math.min(salon.close, shift.end);
+  if (!(start < regularEnd)) return null;
+  const end =
+    extra &&
+    extra.start === regularEnd &&
+    Number.isInteger(extra.end) &&
+    extra.end > regularEnd &&
+    extra.end <= Math.min(1440, regularEnd + 120)
+      ? extra.end
+      : regularEnd;
+  return { start, regularEnd, end };
+}
+export function singleAvailability(state, salon, items, user, skip = null, now = todayInfo()) {
   const shifts = new Map(
     state.masters
       .filter((m) => m.salon === salon.id && m.active && !m.archived)
       .map((m) => [m.id, shiftsOf(m)]),
   );
-  const total = sum(items, 'min');
-  const days = {};
+  const masters = [...new Set(items.map((x) => x.master))];
+  const total = sum(items, 'min'),
+    days = {},
+    overtimeSlots = [];
   for (let i = 0; i < 35; i++) {
     const day = addDays(now.date, i),
-      dow = dayOf(day);
-    const slots = (days[day] = []);
-    if (!items.every((x) => shifts.get(x.master)?.[dow]?.work)) continue;
+      slots = (days[day] = []);
+    const hours = new Map(
+      masters.map((id) => [
+        id,
+        dailyHours(shifts.get(id), salon, day, state.overtime?.[id]?.[day]),
+      ]),
+    );
+    if (!masters.length || masters.some((id) => !hours.get(id))) continue;
     const visits = state.visits.filter((v) => !v.cancelled && v.id !== skip && v.day === day);
     const busy = visits.filter((v) => v.salon === salon.id).flatMap((v) => v.items);
-    // Reserve the account for every active participant of its existing family bookings.
-    // Inside a single new family request distinct participants are still scheduled together.
     const personal = user ? visits.filter((v) => v.client === user.id || v.owner === user.id) : [];
-    for (let start = salon.open; start + total <= salon.close; start += 15) {
+    const latest = hours.get(items.at(-1).master).end;
+    for (let start = salon.open; start + total <= latest; start += 15) {
       if (!i && start <= now.minute) continue;
       if (personal.some((v) => overlaps(start, start + total, v.start, v.end))) continue;
+      const parts = segments(items, start);
       if (
-        segments(items, start).every((part) => {
-          const shift = shifts.get(part.master)[dow];
+        !parts.every((part) => {
+          const h = hours.get(part.master);
           return (
-            part.from >= shift.start &&
-            part.to <= shift.end &&
+            part.from >= h.start &&
+            part.to <= h.end &&
             !busy.some(
               (x) => x.master === part.master && overlaps(part.from, part.to, x.from, x.to),
             )
           );
         })
       )
-        slots.push(start);
+        continue;
+      slots.push(start);
+      if (parts.some((part) => part.to > hours.get(part.master).regularEnd))
+        overtimeSlots.push({ day, start });
     }
   }
-  return days;
+  return { slots: days, overtimeSlots };
+}
+export function availability(...args) {
+  return singleAvailability(...args).slots;
 }
 export function upcoming(v, now = todayInfo()) {
   return !v.cancelled && (v.day > now.date || (v.day === now.date && v.start > now.minute));
@@ -101,19 +132,35 @@ export function checkHours(state, record, isMaster) {
     shifts = isMaster ? shiftsOf(record) : null;
   for (const v of state.visits) {
     if (v.cancelled || v.day < now.date || (v.day === now.date && v.end <= now.minute)) continue;
-    if (isMaster) {
-      const shift = shifts[dayOf(v.day)];
-      for (const x of v.items.filter((t) => t.master === record.id))
-        ensure(
-          record.active && shift.work && x.from >= shift.start && x.to <= shift.end,
-          'Изменения затрагивают запись на ' + v.day + '. Сначала перенесите её.',
-          409,
+    const salon = isMaster ? state.salons.find((s) => s.id === record.salon) : record;
+    if (v.salon !== salon?.id) continue;
+    for (const x of v.items) {
+      if (isMaster && x.master !== record.id) continue;
+      const master = isMaster ? record : state.masters.find((m) => m.id === x.master);
+      // A wider opening-hours envelope can change where an approved exception starts.
+      // Recheck segments with an exception even when the new envelope covers the visit.
+      if (
+        !isMaster &&
+        !state.overtime?.[x.master]?.[v.day] &&
+        v.start >= salon.open &&
+        v.end <= salon.close
+      )
+        continue;
+      const h =
+        master &&
+        dailyHours(
+          isMaster ? shifts : shiftsOf(master),
+          salon,
+          v.day,
+          state.overtime?.[x.master]?.[v.day],
         );
-    } else if (v.salon === record.id)
       ensure(
-        v.start >= record.open && v.end <= record.close,
-        'За пределами нового графика есть запись на ' + v.day,
+        master?.active && h && x.from >= h.start && x.to <= h.end,
+        isMaster
+          ? 'Изменения затрагивают запись на ' + v.day + '. Сначала перенесите её.'
+          : 'За пределами нового графика есть запись на ' + v.day,
         409,
       );
+    }
   }
 }

@@ -138,7 +138,7 @@ test('Исходная вкладка сохраняет выбранную за
   window.addEventListener=(name,fn)=>{if(name==='focus')focusHandler=fn;};
   await waitFor(page,'Выберите услуги');
   await click(page,'Стрижка');await click(page,'Продолжить');await click(page,'Выбрать время');
-  await click(page,'10:00');await click(page,'Продолжить');await click(page,'Создать аккаунт клиента');
+  await click(page,'10:00');await click(page,'Продолжить');await click(page,'Создать аккаунт');
   const form=page.root.flat().find(el=>el.tagName==='FORM');
   page.root.events.submit({target:form,type:'submit',preventDefault(){},stopPropagation(){}});
   await waitFor(page,'Проверьте почту');

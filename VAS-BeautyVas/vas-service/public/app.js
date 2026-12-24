@@ -1,4 +1,4 @@
-// dff06ab51608e1451ed0031d5624da57f7f38d7a7a018ba373beb973ac01a674
+// 5e5be9b515d36db962abdea8a44a8b3a1fe02ab8069ea29a319293e48dacfe1b
 import React, { ReactDOM } from '/vendor/react.mjs';
 import { clock, prettyDate, cost, duration, sum, dayOf, addDays } from '/time.mjs';
 const { useState, useEffect, useRef } = React;
@@ -313,11 +313,11 @@ function Auth({ mode, set, close, done, after, onPending, recovery }) {
                 React.createElement("a", { href: "/consent.html", target: "_blank", rel: "noopener noreferrer" }, "\u041F\u0440\u043E\u0447\u0438\u0442\u0430\u0442\u044C \u0441\u043E\u0433\u043B\u0430\u0441\u0438\u0435 (152\u2011\u0424\u0417)")),
             error && React.createElement("div", { role: "alert" }, error),
             React.createElement("button", { className: "primary", disabled: busy }, busy ? 'Подождите…' : login ? 'Войти' : 'Зарегистрироваться')),
-        React.createElement("button", { type: "button", className: "link center", disabled: busy, onClick: () => change(login ? 'register' : 'login') }, login ? 'Создать аккаунт клиента' : 'Уже есть аккаунт? Войти'));
+        React.createElement("button", { type: "button", className: "link center", disabled: busy, onClick: () => change(login ? 'register' : 'login') }, login ? 'Создать аккаунт' : 'Уже есть аккаунт? Войти'));
 }
 function BookingEmailReceipt({ queued }) {
     return queued === true ? React.createElement("p", { className: "vas-email-receipt", role: "status" },
-        React.createElement("span", null, "\u041A\u0430\u0440\u0442\u043E\u0447\u043A\u0430 \u0437\u0430\u043F\u0438\u0441\u0438 \u0441 \u0443\u0441\u043B\u0443\u0433\u0430\u043C\u0438, \u0434\u0430\u0442\u043E\u0439 \u0438 \u0432\u0440\u0435\u043C\u0435\u043D\u0435\u043C \u0432 \u043E\u0447\u0435\u0440\u0435\u0434\u0438 \u043D\u0430 \u043E\u0442\u043F\u0440\u0430\u0432\u043A\u0443 \u043F\u043E \u043F\u043E\u0447\u0442\u0435.")) : queued === false ? React.createElement("p", { className: "vas-email-receipt", role: "status" },
+        React.createElement("span", null, "\u041A\u0430\u0440\u0442\u043E\u0447\u043A\u0430 \u0437\u0430\u043F\u0438\u0441\u0438 \u0441 \u0443\u0441\u043B\u0443\u0433\u0430\u043C\u0438, \u0434\u0430\u0442\u043E\u0439 \u0438 \u0432\u0440\u0435\u043C\u0435\u043D\u0435\u043C \u0432 \u043E\u0447\u0435\u0440\u0435\u0434\u0438 \u043D\u0430 \u043E\u0442\u043F\u0440\u0430\u0432\u043A\u0443 \u043F\u043E \u043F\u043E\u0447\u0442\u0435. \u0415\u0441\u043B\u0438 \u0434\u043E \u0432\u0438\u0437\u0438\u0442\u0430 \u0434\u043E\u0441\u0442\u0430\u0442\u043E\u0447\u043D\u043E \u0432\u0440\u0435\u043C\u0435\u043D\u0438, \u043C\u044B \u0442\u0430\u043A\u0436\u0435 \u043F\u0440\u0438\u0448\u043B\u0451\u043C \u043D\u0430\u043F\u043E\u043C\u0438\u043D\u0430\u043D\u0438\u0435.")) : queued === false ? React.createElement("p", { className: "vas-email-receipt", role: "status" },
         React.createElement("span", null, "\u041F\u043E\u0447\u0442\u043E\u0432\u043E\u0435 \u0443\u0432\u0435\u0434\u043E\u043C\u043B\u0435\u043D\u0438\u0435 \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u043D\u043E. \u0417\u0430\u043F\u0438\u0441\u044C \u0441\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u0430 \u0432 \u0441\u0435\u0440\u0432\u0438\u0441\u0435.")) : null;
 }
 function AdminPortal({ data, done }) {
@@ -793,6 +793,143 @@ function DeleteConfirm({ type, name, detail, close, onConfirm }) {
                 React.createElement("button", { type: "button", ref: cancel, className: "outline", disabled: busy, onClick: dismiss }, "\u041E\u0442\u043C\u0435\u043D\u0430"),
                 React.createElement("button", { type: "button", className: "vas-delete-submit", disabled: busy, onClick: submit }, busy ? 'Удаляем…' : 'Удалить'))));
 }
+/** A previous visit is only a shortcut to selection, never an appointment. */
+function repeatableSelection(data) {
+    const suggestion = data.repeatSuggestion;
+    if (data.user?.role !== 'client' || !suggestion?.items?.length)
+        return null;
+    const lines = suggestion.items.map(({ service, master }) => {
+        const currentService = byId(data.services, service);
+        const currentMaster = byId(data.masters, master);
+        const rate = currentMaster?.rates?.[service];
+        if (!currentService || !currentMaster || !rate || !Number.isFinite(rate.price) || !(rate.min > 0))
+            return null;
+        return { service, master, name: currentService.name, who: currentMaster.name, price: rate.price, min: rate.min };
+    });
+    return lines.every(Boolean) ? lines : null;
+}
+function RepeatVisitCard({ data, onPick }) {
+    const lines = repeatableSelection(data);
+    if (!lines || typeof onPick !== 'function')
+        return null;
+    const names = unique(lines.map(x => x.who)).join(', ');
+    return React.createElement("section", { className: "vas-repeat-card", "aria-label": "\u041F\u043E\u0432\u0442\u043E\u0440\u043D\u0430\u044F \u0437\u0430\u043F\u0438\u0441\u044C" },
+        React.createElement("div", { className: "vas-repeat-card__main" },
+            React.createElement("small", null, "\u0412\u0430\u0448 \u043F\u0440\u043E\u0448\u043B\u044B\u0439 \u0432\u0438\u0437\u0438\u0442"),
+            React.createElement("strong", null, lines.map(x => x.name).join(' + ')),
+            React.createElement("span", null,
+                names,
+                " \u00B7 ",
+                cost(sum(lines, 'price')),
+                " \u00B7 ",
+                duration(sum(lines, 'min')))),
+        React.createElement("button", { type: "button", className: "vas-repeat-action", onClick: () => onPick(lines) },
+            "\u041F\u043E\u0432\u0442\u043E\u0440\u0438\u0442\u044C \u0437\u0430\u043F\u0438\u0441\u044C ",
+            React.createElement(Icon, { name: "next", size: 15 })));
+}
+function isExtraTime(rows, day, start) {
+    return Array.isArray(rows) && rows.some(slot => slot.day === day && slot.start === start);
+}
+function ExtraTimeNote({ group = false }) {
+    return React.createElement("p", { className: "vas-extra-note" },
+        React.createElement(Icon, { name: "clock", size: 16 }),
+        React.createElement("span", null,
+            React.createElement("b", null, "\u0414\u043E\u043F\u043E\u043B\u043D\u0438\u0442\u0435\u043B\u044C\u043D\u043E\u0435 \u0432\u0440\u0435\u043C\u044F."),
+            " ",
+            group ? 'Вариант включает приём за пределами обычной смены.' : 'Мастер открыл время за пределами обычной смены.'));
+}
+/** Extra hours are a one-date opt-in; regular weekly shifts remain unchanged. */
+function upcomingOvertime(windows, today) {
+    const lastDay = addDays(today.date, 34);
+    return windows.filter(w => w && typeof w.day === 'string' && w.day >= today.date && w.day <= lastDay &&
+        Number.isInteger(w.start) && Number.isInteger(w.end) && w.start >= 0 && w.end <= 1440 && w.start < w.end &&
+        (w.day !== today.date || w.end > today.minute)).sort((a, b) => a.day.localeCompare(b.day));
+}
+function OvertimeControl({ master, salon, today, refresh }) {
+    const [opened, open] = useState(false), [notice, say] = useState('');
+    if (!master || !salon || !today?.date || master.active === false || !Array.isArray(master.overtime))
+        return null;
+    const windows = upcomingOvertime(master.overtime, today);
+    return React.createElement("div", { className: "vas-extra-control" },
+        React.createElement("button", { type: "button", className: "vas-extra-trigger", "aria-haspopup": "dialog", "aria-label": 'Дополнительные часы: ' + master.name, onClick: () => { say(''); open(true); } },
+            React.createElement(Icon, { name: "clock", size: 16 }),
+            "\u0414\u043E\u043F\u043E\u043B\u043D\u0438\u0442\u0435\u043B\u044C\u043D\u044B\u0435 \u0447\u0430\u0441\u044B",
+            windows.length > 0 && React.createElement("b", null, windows.length)),
+        notice && React.createElement("p", { role: "status" }, notice),
+        opened && React.createElement(OvertimeEditor, { windows: windows, master: master, salon: salon, today: today, refresh: refresh, close: () => open(false), saved: msg => { open(false); say(msg); } }));
+}
+function OvertimeEditor({ windows, master, salon, today, refresh, close, saved }) {
+    const regular = uiWeek(master, salon);
+    function shiftEnd(day) {
+        const shift = regular.find(s => s.weekday === dayOf(day) && s.work);
+        return shift ? Math.min(shift.end, salon.close ?? shift.end) : null;
+    }
+    function lengths(day) {
+        const start = shiftEnd(day);
+        return start === null ? [] : [15, 30, 45, 60, 75, 90, 105, 120].filter(n => start + n <= 1440 && (day !== today.date || start + n > today.minute));
+    }
+    const dates = Array.from({ length: 35 }, (_, i) => addDays(today.date, i)).filter(d => lengths(d).length || windows.some(w => w.day === d));
+    const [day, changeDay] = useState(dates[0] || ''), [edited, changeMinutes] = useState(null);
+    const [busy, wait] = useState(false), [error, warn] = useState(''), lock = useRef(false);
+    const exists = windows.find(w => w.day === day), start = shiftEnd(day), choices = lengths(day);
+    const desired = edited ?? (exists ? exists.end - exists.start : (choices.includes(60) ? 60 : choices[0]));
+    function pick(value) { changeDay(value); changeMinutes(null); warn(''); }
+    async function save(n) {
+        if (lock.current || !day || (n === 0 ? !exists : !choices.includes(n)))
+            return;
+        lock.current = true;
+        wait(true);
+        warn('');
+        try {
+            const latest = await request('overtime', { slug: salon.id, master: master.id, day, extraMinutes: n });
+            refresh(latest);
+            saved(n ? 'Открыто для записи: ' + prettyDate(day) + ' · ' + clock(start) + '–' + clock(start + n) + '.' : 'Дополнительные часы на ' + prettyDate(day) + ' закрыты.');
+        }
+        catch (e) {
+            warn(e.message || 'Не удалось изменить часы. Попробуйте ещё раз.');
+        }
+        finally {
+            lock.current = false;
+            wait(false);
+        }
+    }
+    return React.createElement(Modal, { title: "\u0414\u043E\u043F\u043E\u043B\u043D\u0438\u0442\u0435\u043B\u044C\u043D\u044B\u0435 \u0447\u0430\u0441\u044B", close: () => !lock.current && close() },
+        React.createElement("section", { className: "vas-extra-editor", "aria-busy": busy },
+            React.createElement("p", { className: "vas-extra-intro" },
+                React.createElement("strong", null, master.name),
+                " \u00B7 ",
+                salon.name),
+            React.createElement("p", null, "\u041E\u0442\u043A\u0440\u043E\u0439\u0442\u0435 \u043F\u0440\u0438\u0451\u043C \u043F\u043E\u0441\u043B\u0435 \u0441\u043C\u0435\u043D\u044B \u043D\u0430 \u0432\u044B\u0431\u0440\u0430\u043D\u043D\u0443\u044E \u0434\u0430\u0442\u0443. \u041D\u0435\u0434\u0435\u043B\u044C\u043D\u044B\u0439 \u0433\u0440\u0430\u0444\u0438\u043A \u043D\u0435 \u0438\u0437\u043C\u0435\u043D\u0438\u0442\u0441\u044F."),
+            windows.length > 0 && React.createElement("div", { className: "vas-extra-published" },
+                React.createElement("b", null, "\u0423\u0436\u0435 \u043E\u0442\u043A\u0440\u044B\u0442\u043E"),
+                React.createElement("div", null, windows.map(w => React.createElement("button", { type: "button", key: w.day, disabled: busy, onClick: () => pick(w.day), "aria-pressed": day === w.day },
+                    prettyDate(w.day, { day: 'numeric', month: 'short' }),
+                    " \u00B7 ",
+                    clock(w.start),
+                    "\u2013",
+                    clock(w.end))))),
+            dates.length > 0 ? React.createElement("form", { className: "form", onSubmit: e => { e.preventDefault(); save(desired); } },
+                React.createElement("div", { className: "vas-extra-fields" },
+                    React.createElement("label", null,
+                        "\u0420\u0430\u0431\u043E\u0447\u0438\u0439 \u0434\u0435\u043D\u044C",
+                        React.createElement("select", { "aria-label": "\u0420\u0430\u0431\u043E\u0447\u0438\u0439 \u0434\u0435\u043D\u044C", value: day, disabled: busy, onChange: e => pick(e.target.value) }, dates.map(d => React.createElement("option", { key: d, value: d }, prettyDate(d))))),
+                    React.createElement("label", null,
+                        "\u041F\u043E\u0441\u043B\u0435 \u0441\u043C\u0435\u043D\u044B",
+                        React.createElement("select", { "aria-label": "\u0414\u043B\u0438\u0442\u0435\u043B\u044C\u043D\u043E\u0441\u0442\u044C \u0434\u043E\u043F\u043E\u043B\u043D\u0438\u0442\u0435\u043B\u044C\u043D\u043E\u0433\u043E \u043F\u0440\u0438\u0451\u043C\u0430", value: desired ?? '', disabled: busy || !choices.length, onChange: e => { changeMinutes(Number(e.target.value)); warn(''); } }, choices.map(n => React.createElement("option", { key: n, value: n }, duration(n)))))),
+                Number.isInteger(start) && choices.includes(desired) && React.createElement("div", { className: "vas-extra-preview" },
+                    React.createElement(Icon, { name: "clock", size: 17 }),
+                    React.createElement("span", null,
+                        "\u0412\u0440\u0435\u043C\u044F \u0434\u043B\u044F \u0437\u0430\u043F\u0438\u0441\u0438 ",
+                        React.createElement("strong", null,
+                            clock(start),
+                            "\u2013",
+                            clock(start + desired),
+                            " \u041C\u0421\u041A"))),
+                error && React.createElement("div", { role: "alert" }, error),
+                React.createElement("div", { className: "vas-extra-editor-actions" },
+                    React.createElement("button", { type: "submit", className: "primary", disabled: busy || !choices.includes(desired) || (exists?.end - exists?.start === desired) }, busy ? 'Сохраняем…' : exists ? 'Изменить время' : 'Открыть для записи'),
+                    exists && React.createElement("button", { type: "button", className: "outline", disabled: busy, onClick: () => save(0) }, "\u0417\u0430\u043A\u0440\u044B\u0442\u044C \u044D\u0442\u0438 \u0447\u0430\u0441\u044B"))) : React.createElement("p", { className: "notice" }, "\u0412 \u0431\u043B\u0438\u0436\u0430\u0439\u0448\u0438\u0435 35 \u0434\u043D\u0435\u0439 \u043D\u0435\u0442 \u0441\u043C\u0435\u043D, \u043F\u043E\u0441\u043B\u0435 \u043A\u043E\u0442\u043E\u0440\u044B\u0445 \u043C\u043E\u0436\u043D\u043E \u043E\u0442\u043A\u0440\u044B\u0442\u044C \u0434\u043E\u043F\u043E\u043B\u043D\u0438\u0442\u0435\u043B\u044C\u043D\u043E\u0435 \u0432\u0440\u0435\u043C\u044F.")));
+}
 const masterSortOptions = [
     { value: 'price', label: 'По цене' },
     { value: 'average', label: 'По рейтингу' },
@@ -814,7 +951,7 @@ function choices(item, masters, sort = 'price') {
         return byPrice(a, b);
     });
 }
-function Services({ data, items, update, cat, setCat }) {
+function Services({ data, items, update, cat, setCat, onRepeat }) {
     const [query, search] = useState(null);
     const { services, masters } = data;
     const cats = unique(services.map(s => s.category));
@@ -828,6 +965,7 @@ function Services({ data, items, update, cat, setCat }) {
             React.createElement(Tool, { name: "close", label: "\u0417\u0430\u043A\u0440\u044B\u0442\u044C \u043F\u043E\u0438\u0441\u043A", onClick: () => search(null) }))),
         query === null && React.createElement(Tabs, { list: cats, value: current, select: setCat, counts: Object.fromEntries(cats.map(c => [c, items.filter(x => byId(services, x.service)?.category === c).length])) }),
         React.createElement("div", { className: "list scroll", key: current },
+            !items.length && query === null && React.createElement(RepeatVisitCard, { data: data, onPick: onRepeat }),
             found.map(s => {
                 const pool = choices(s, masters), chosen = items.find(i => i.service === s.id), first = pool[0];
                 if (!first)
@@ -852,6 +990,7 @@ function Services({ data, items, update, cat, setCat }) {
 }
 function Masters({ items, data, update }) {
     const [opened, open] = useState(0), [sort, setSort] = useState('price');
+    const remembered = repeatableSelection(data) || [];
     const criterion = vasRatingFields.find(([key]) => key === sort);
     function shift(i, j) {
         const next = [...items];
@@ -895,6 +1034,9 @@ function Masters({ items, data, update }) {
                             React.createElement("span", { className: "name" },
                                 m.name,
                                 React.createElement("small", null, m.job),
+                                remembered.some(x => x.service === svc.id && x.master === m.id) && React.createElement("small", { className: "vas-known-master" },
+                                    React.createElement(Icon, { name: "check", size: 13 }),
+                                    "\u0412\u044B \u0443\u0436\u0435 \u0431\u044B\u043B\u0438 \u0443 \u044D\u0442\u043E\u0433\u043E \u043C\u0430\u0441\u0442\u0435\u0440\u0430"),
                                 React.createElement(RatingBadge, { rating: m.rating, label: "\u0420\u0435\u0439\u0442\u0438\u043D\u0433 \u0441\u043F\u0435\u0446\u0438\u0430\u043B\u0438\u0441\u0442\u0430", details: master.id === m.id }),
                                 criterion && master.id !== m.id && React.createElement("small", { className: "vas-sort-score" },
                                     criterion[1],
@@ -908,11 +1050,13 @@ function Masters({ items, data, update }) {
                 }));
         })));
 }
-function Times({ slots, day, setDay, start, setStart, priority = [] }) {
+function Times({ slots, day, setDay, start, setStart, priority = [], overtimeSlots = [] }) {
     const dates = Object.keys(slots);
     const [week, move] = useState(Math.max(0, Math.floor(dates.indexOf(day) / 7)));
     const seven = dates.slice(week * 7, week * 7 + 7);
     const visible = seven.includes(day) ? day : seven.find(d => slots[d].length) || seven[0];
+    const asExtra = n => isExtraTime(overtimeSlots, visible, n);
+    const extra = (slots[visible] || []).filter(asExtra);
     function jump(w) {
         move(w);
         const days = dates.slice(w * 7, w * 7 + 7);
@@ -929,7 +1073,7 @@ function Times({ slots, day, setDay, start, setStart, priority = [] }) {
     }
     return React.createElement(React.Fragment, null,
         React.createElement("h1", null, "\u0414\u0430\u0442\u0430 \u0438 \u0432\u0440\u0435\u043C\u044F"),
-        React.createElement(ReleasedWindows, { windows: priority, onPick: pickReleased }),
+        React.createElement(ReleasedWindows, { windows: priority, overtimeSlots: overtimeSlots, onPick: pickReleased }),
         React.createElement("div", { className: "calendarHead" },
             React.createElement("b", null, prettyDate(visible, { month: 'long', year: 'numeric' })),
             React.createElement("span", null, "\u041C\u0421\u041A"),
@@ -940,12 +1084,16 @@ function Times({ slots, day, setDay, start, setStart, priority = [] }) {
             React.createElement("b", null, Number(d.slice(-2)))))),
         React.createElement("div", { className: "scroll times", key: visible },
             [[0, 720, 'Утро'], [720, 1080, 'День'], [1080, 1440, 'Вечер']].map(([from, to, label]) => {
-                const list = slots[visible].filter(x => x >= from && x < to);
+                const list = (slots[visible] || []).filter(x => x >= from && x < to && !asExtra(x));
                 return list.length ? React.createElement("div", { key: label },
                     React.createElement("strong", null, label),
                     React.createElement("div", { className: "hours" }, list.map(n => React.createElement("button", { className: start === n ? 'current' : '', key: n, "aria-pressed": start === n, onClick: () => { setDay(visible); setStart(n); } }, clock(n))))) : null;
             }),
-            !slots[visible].length && React.createElement(Empty, null, Object.values(slots).some(a => a.length) ? 'На этой неделе свободного времени нет. Выберите другую неделю.' : 'Нет общего времени на ближайшие 35 дней. Измените порядок услуг или выберите других мастеров.')));
+            extra.length > 0 && React.createElement("div", { className: "vas-extra-times" },
+                React.createElement("strong", null, "\u0414\u043E\u043F\u043E\u043B\u043D\u0438\u0442\u0435\u043B\u044C\u043D\u043E\u0435 \u0432\u0440\u0435\u043C\u044F"),
+                React.createElement("p", null, "\u041C\u0430\u0441\u0442\u0435\u0440 \u043E\u0442\u043A\u0440\u044B\u043B \u044D\u0442\u0438 \u0447\u0430\u0441\u044B \u043F\u043E\u0441\u043B\u0435 \u043E\u0431\u044B\u0447\u043D\u043E\u0439 \u0441\u043C\u0435\u043D\u044B."),
+                React.createElement("div", { className: "hours" }, extra.map(n => React.createElement("button", { type: "button", key: n, className: start === n ? 'current' : '', "aria-label": clock(n) + ' · дополнительное время', "aria-pressed": start === n, onClick: () => { setDay(visible); setStart(n); } }, clock(n))))),
+            !slots[visible]?.length && React.createElement(Empty, null, Object.values(slots).some(a => a.length) ? 'На этой неделе свободного времени нет. Выберите другую неделю.' : 'Нет общего времени на ближайшие 35 дней. Измените порядок услуг или выберите других мастеров.')));
 }
 function Visit({ v, actions, children }) {
     return React.createElement("article", { className: "visit" },
@@ -1080,7 +1228,7 @@ const blankMember = () => ({ service: '', master: null });
 function FamilyModes({ mode, onChange, disabled = false }) {
     return React.createElement("div", { className: "vas-family-modes", role: "group", "aria-label": "\u0424\u043E\u0440\u043C\u0430\u0442 \u0437\u0430\u043F\u0438\u0441\u0438" }, familyModes.map(([id, title]) => React.createElement("button", { type: "button", key: id, disabled: disabled, "aria-pressed": mode === id, className: id === mode ? 'selected' : '', onClick: () => onChange(id) }, title)));
 }
-function ReleasedWindows({ windows, onPick }) {
+function ReleasedWindows({ windows, onPick, overtimeSlots = [] }) {
     if (!windows?.length)
         return null;
     return React.createElement("div", { className: "vas-released" },
@@ -1088,7 +1236,15 @@ function ReleasedWindows({ windows, onPick }) {
         React.createElement("div", null, windows.slice(0, 3).map(w => React.createElement("button", { type: "button", key: w.day + '-' + w.start, onClick: () => onPick(w.day, w.start) },
             prettyDate(w.day, { day: 'numeric', month: 'short' }),
             " \u00B7 ",
-            clock(w.start)))));
+            clock(w.start),
+            isExtraTime(overtimeSlots, w.day, w.start) && ' · после смены'))));
+}
+function FamilyTimeOptions({ options, start, onPick, extra = false }) {
+    if (!options.length)
+        return null;
+    return React.createElement("div", { role: "group", "aria-label": extra ? 'Дополнительное время' : 'Время начала', className: "vas-family-times" }, options.map(o => React.createElement("button", { type: "button", key: o.start, "aria-pressed": start === o.start, "aria-label": extra ? clock(o.start) + ' · дополнительное время' : undefined, className: start === o.start ? 'current' : '', title: o.priority ? 'Недавно освободилось' : undefined, onClick: () => onPick(o.start) },
+        clock(o.start),
+        o.priority && React.createElement("i", { "aria-hidden": "true" }))));
 }
 function FamilyVisitNote({ v }) {
     return v.group ? React.createElement("small", { className: "vas-family-note" },
@@ -1268,6 +1424,9 @@ function FamilyBooking({ mode, changeMode, data, refresh, history, back, existin
     const ready = members.every((m, i) => eligible(i).some(s => s.id === m.service) && (!m.master || masterList(m.service).some(x => x.id === m.master)));
     const repeated = together && members.some((m, i) => m.master && members.slice(0, i).some(other => other.master === m.master));
     const selected = result?.options?.[day]?.find(o => o.start === start);
+    const optionsToday = result?.options?.[day] || [];
+    const extraOption = o => o?.overtime === true || isExtraTime(result?.overtimeSlots, day, o?.start);
+    const regularOptions = optionsToday.filter(o => !extraOption(o)), extraOptions = optionsToday.filter(extraOption);
     const days = Object.keys(result?.options || {}).filter(d => result.options[d].length).sort();
     const scope = { slug: salon.id, mode, together, members, ...(editing ? { id: initialVisits[0].group.id } : {}) };
     function pick(d, n) { chooseDay(d); chooseStart(n); }
@@ -1435,7 +1594,7 @@ function FamilyBooking({ mode, changeMode, data, refresh, history, back, existin
                     together ? 'Общего свободного времени на ближайшие 35 дней нет.' : 'За ближайшие 35 дней не удалось найти время для всех в один день.',
                     " ",
                     editing ? 'Попробуйте позже.' : 'Вернитесь и измените состав услуг или выбор мастеров.') : React.createElement(React.Fragment, null,
-                    React.createElement(ReleasedWindows, { windows: result.prioritySlots, onPick: pick }),
+                    React.createElement(ReleasedWindows, { windows: result.prioritySlots, overtimeSlots: result.overtimeSlots, onPick: pick }),
                     React.createElement("div", { className: "vas-family-date-row" },
                         React.createElement("label", { className: "vas-family-day" },
                             "\u0414\u0435\u043D\u044C \u0432\u0438\u0437\u0438\u0442\u0430",
@@ -1445,10 +1604,13 @@ function FamilyBooking({ mode, changeMode, data, refresh, history, back, existin
                             React.createElement("b", null,
                                 prettyDate(result.nearest.day, { day: 'numeric', month: 'short' }),
                                 " \u00B7 ",
-                                clock(result.nearest.start)))),
-                    React.createElement("div", { className: "vas-family-times", role: "group", "aria-label": "\u0412\u0440\u0435\u043C\u044F \u043D\u0430\u0447\u0430\u043B\u0430" }, (result.options[day] || []).map(o => React.createElement("button", { type: "button", key: o.start, "aria-pressed": start === o.start, className: start === o.start ? 'current' : '', title: o.priority ? 'Недавно освободилось' : undefined, onClick: () => chooseStart(o.start) },
-                        clock(o.start),
-                        o.priority && React.createElement("i", { "aria-hidden": "true" })))),
+                                clock(result.nearest.start),
+                                isExtraTime(result.overtimeSlots, result.nearest.day, result.nearest.start) && ' · после смены'))),
+                    React.createElement(FamilyTimeOptions, { options: regularOptions, start: start, onPick: chooseStart }),
+                    extraOptions.length > 0 && React.createElement("div", { className: "vas-extra-times" },
+                        React.createElement("strong", null, "\u0414\u043E\u043F\u043E\u043B\u043D\u0438\u0442\u0435\u043B\u044C\u043D\u043E\u0435 \u0432\u0440\u0435\u043C\u044F"),
+                        React.createElement("p", null, "\u041E\u0434\u0438\u043D \u0438\u043B\u0438 \u043D\u0435\u0441\u043A\u043E\u043B\u044C\u043A\u043E \u043C\u0430\u0441\u0442\u0435\u0440\u043E\u0432 \u043E\u0442\u043A\u0440\u044B\u043B\u0438 \u043F\u0440\u0438\u0451\u043C \u043F\u043E\u0441\u043B\u0435 \u0441\u043C\u0435\u043D\u044B."),
+                        React.createElement(FamilyTimeOptions, { options: extraOptions, start: start, onPick: chooseStart, extra: true })),
                     selected && React.createElement("section", { className: "vas-family-summary" },
                         React.createElement("h2", { className: "vas-family-subhead" }, "\u0412\u0430\u0448\u0438 \u043C\u0430\u0441\u0442\u0435\u0440\u0430"),
                         React.createElement(FamilyPlan, { option: selected, mode: mode, branch: salon.id }))))),
@@ -1473,6 +1635,7 @@ function FamilyBooking({ mode, changeMode, data, refresh, history, back, existin
                                 " \u00B7 ",
                                 salon.address))),
                     React.createElement(FamilyPlan, { option: selected, mode: mode, branch: salon.id }),
+                    extraOption(selected) && React.createElement(ExtraTimeNote, { group: true }),
                     React.createElement("p", { className: "hint" },
                         "\u0412\u0441\u0435 \u0437\u0430\u043F\u0438\u0441\u0438 ",
                         editing ? 'переносятся' : 'подтверждаются',
@@ -1990,6 +2153,7 @@ function Management({ data, refresh, logout }) {
                             x.id),
                         (type === 'master' || type === 'client') && React.createElement(RatingBadge, { label: type === 'client' ? 'Рейтинг клиента' : 'Рейтинг специалиста', rating: x.rating, details: true }),
                         (type === 'master' || type === 'masterAccess') && React.createElement(MasterPrivateDetails, { record: x }),
+                        (type === 'master' || type === 'masterAccess' && x.salon === data.salon?.id) && React.createElement(OvertimeControl, { master: type === 'master' ? x : byId(data.masters, x.id), salon: data.salon, today: data.today, refresh: refresh }),
                         (type === 'master' || type === 'masterAccess') && React.createElement("div", { className: "vas-access-strip" },
                             React.createElement("small", null, !x.account ? 'Личный кабинет ещё не настроен' : (x.active !== false && x.account.active ? 'Вход разрешён' : 'Вход отключён') + ' · ' + x.account.email),
                             React.createElement("button", { type: "button", className: "outline", "aria-label": 'Доступ мастера: ' + x.name, onClick: () => { say(''); setAccess({ ...x, salonName: admin ? byId(data.salons, x.salon)?.name : data.salon?.name }); } }, "\u0414\u043E\u0441\u0442\u0443\u043F \u043C\u0430\u0441\u0442\u0435\u0440\u0430"))),
@@ -2163,7 +2327,9 @@ function MasterWorkspace({ data, refresh, logout }) {
                         React.createElement("h2", null, m.name),
                         React.createElement("p", null, m.job || 'Специалист салона'),
                         React.createElement(MasterPrivateDetails, { record: m }))),
-                React.createElement(MasterWeekView, { master: m, salon: data.salon }),
+                React.createElement("div", null,
+                    React.createElement(MasterWeekView, { master: m, salon: data.salon }),
+                    React.createElement(OvertimeControl, { master: m, salon: data.salon, today: today, refresh: refresh })),
                 React.createElement("div", { className: "vas-master-profile__rating" },
                     React.createElement("span", { className: "vas-master-label" }, "\u0420\u0435\u0439\u0442\u0438\u043D\u0433 \u043E\u0442 \u043A\u043B\u0438\u0435\u043D\u0442\u043E\u0432"),
                     React.createElement(RatingBadge, { rating: m.rating, details: true }))),
@@ -2259,9 +2425,10 @@ const vasHostSections = { visits: 'Записи', clients: 'Клиенты', mas
 function HostBooking({ data, clients, clientId, old, close, done }) {
     const [step, go] = useState(old ? 4 : clientId ? 2 : 1), [client, pick] = useState(old?.client || clientId || ''), [items, setItems] = useState([]), [cat, setCat] = useState('');
     const [slots, setSlots] = useState(null), [day, setDay] = useState(''), [start, setStart] = useState(null), [busy, wait] = useState(false), [error, warn] = useState('');
+    const [overtimeSlots, setOvertimeSlots] = useState([]);
     const lock = useRef(false), alive = useRef(true), salon = data.salon;
     const activeMasters = data.masters.filter(m => m.active !== false && !m.archived && m.salon === salon.id);
-    const catalog = { masters: activeMasters, services: data.services.filter(s => s.salon === salon.id && s.active !== false && !s.archived && activeMasters.some(m => m.rates?.[s.id])) };
+    const catalog = { salon, masters: activeMasters, services: data.services.filter(s => s.salon === salon.id && s.active !== false && !s.archived && activeMasters.some(m => m.rates?.[s.id])) };
     const person = clients.find(c => c.id === client), lines = old?.items || items.map(x => ({ ...x, who: byId(catalog.masters, x.master)?.name || '', name: byId(catalog.services, x.service)?.name || '' }));
     const title = old ? 'Перенести запись' : 'Новая запись', total = sum(lines, 'price'), minutes = sum(lines, 'min'), name = person?.name || old?.clientName || 'Клиент';
     const params = () => old ? { id: old.id, slug: salon.id } : { slug: salon.id, client, items };
@@ -2282,6 +2449,7 @@ function HostBooking({ data, clients, clientId, old, close, done }) {
                 return;
             const s = response.slots || {};
             setSlots(s);
+            setOvertimeSlots(response.overtimeSlots || []);
             const first = Object.keys(s).find(d => s[d]?.length) || Object.keys(s)[0] || '';
             setDay(first);
             go(4);
@@ -2358,7 +2526,7 @@ function HostBooking({ data, clients, clientId, old, close, done }) {
                 React.createElement("span", null, name)),
             step === 2 && React.createElement(Services, { data: catalog, items: items, update: setItems, cat: cat, setCat: setCat }),
             step === 3 && React.createElement(Masters, { items: items, data: catalog, update: setItems }),
-            step === 4 && (slots && Object.keys(slots).length ? React.createElement(Times, { key: Object.keys(slots)[0], slots, day, setDay, start, setStart }) : React.createElement("div", { className: "vas-host-pick" },
+            step === 4 && (slots && Object.keys(slots).length ? React.createElement(Times, { key: Object.keys(slots)[0], slots, day, setDay, start, setStart, overtimeSlots }) : React.createElement("div", { className: "vas-host-pick" },
                 React.createElement("h3", null, "\u0414\u0430\u0442\u0430 \u0438 \u0432\u0440\u0435\u043C\u044F"),
                 React.createElement("p", null, busy ? 'Проверяем расписание…' : 'Не удалось показать свободное время.'),
                 !busy && React.createElement("button", { type: "button", className: "outline", onClick: () => loadSlots() }, "\u041E\u0431\u043D\u043E\u0432\u0438\u0442\u044C \u0432\u0440\u0435\u043C\u044F"))),
@@ -2377,6 +2545,7 @@ function HostBooking({ data, clients, clientId, old, close, done }) {
                             name,
                             " \u00B7 ",
                             salon.name))),
+                isExtraTime(overtimeSlots, day, start) && React.createElement(ExtraTimeNote, null),
                 React.createElement(Details, { items: lines, start: start }),
                 React.createElement("div", { className: "vas-host-book-total" },
                     "\u0418\u0442\u043E\u0433\u043E ",
@@ -2515,6 +2684,7 @@ function HostWorkspace({ data, refresh, logout }) {
                             React.createElement("details", { className: "vas-host-week" },
                                 React.createElement("summary", null, "\u0420\u0430\u0431\u043E\u0447\u0438\u0439 \u0433\u0440\u0430\u0444\u0438\u043A"),
                                 React.createElement(MasterWeekView, { master: x, salon: salon })),
+                            React.createElement(OvertimeControl, { master: x, salon: salon, today: data.today, refresh: refresh }),
                             React.createElement("div", { className: "vas-host-access" },
                                 React.createElement("span", null, x.account ? (x.account.active && x.active !== false ? 'Вход разрешён' : 'Вход отключён') + ' · ' + x.account.email : 'Вход мастера не настроен'),
                                 React.createElement("div", { className: "vas-host-card-buttons" },
@@ -2540,7 +2710,7 @@ function App() {
     const [step, go] = useState(1), [cat, setCat] = useState('Волосы'), [items, setItems] = useState([]);
     const [day, setDay] = useState(''), [start, setStart] = useState(null), [slots, setSlots] = useState({});
     const [auth, show] = useState(null), [after, setAfter] = useState(false), [old, transfer] = useState(null);
-    const [success, confirm] = useState(null), [priority, setPriority] = useState([]);
+    const [success, confirm] = useState(null), [priority, setPriority] = useState([]), [overtimeSlots, setOvertimeSlots] = useState([]);
     const [mode, setMode] = useState('solo'), [groupEdit, setGroupEdit] = useState(null);
     const [familyDraft, setFamilyDraft] = useState(null), [activationMessage, tell] = useState('');
     const activation = route.query.get('activation'), recoverDraft = useRef(false);
@@ -2582,6 +2752,7 @@ function App() {
             const nextDay = latest.slots[draft.day]?.length ? draft.day : dates.find(k => latest.slots[k].length) || dates[0] || '';
             setSlots(latest.slots);
             setPriority(latest.prioritySlots || []);
+            setOvertimeSlots(latest.overtimeSlots || []);
             setDay(nextDay);
             setStart(sameTime ? draft.start : null);
             go(sameTime ? 4 : 3);
@@ -2637,7 +2808,7 @@ function App() {
     }, []);
     useEffect(() => { document.title = route.adminEntry ? 'Администратор сервиса · VAS' : 'VAS · ' + (data?.salon?.name || 'Салон') + ' · Онлайн-запись'; }, [data?.salon]);
     function move(n) { warn(''); go(n); }
-    function reset(n = 1) { tell(''); setFamilyDraft(null); setMode('solo'); setGroupEdit(null); setPriority([]); move(n); setItems([]); setDay(''); setStart(null); transfer(null); confirm(null); setCat('Волосы'); }
+    function reset(n = 1) { tell(''); setFamilyDraft(null); setMode('solo'); setGroupEdit(null); setPriority([]); setOvertimeSlots([]); move(n); setItems([]); setDay(''); setStart(null); transfer(null); confirm(null); setCat('Волосы'); }
     function login(required) { show('login'); setAfter(required); }
     async function logged(d) {
         setData(d);
@@ -2711,6 +2882,7 @@ function App() {
             const dates = Object.keys(d.slots);
             const nextDay = d.prioritySlots?.[0]?.day || dates.find(dy => d.slots[dy].length) || dates[0];
             setPriority(d.prioritySlots || []);
+            setOvertimeSlots(d.overtimeSlots || []);
             setDay(day && d.slots[day]?.length ? day : nextDay);
             setSlots(d.slots);
             setStart(null);
@@ -2818,6 +2990,11 @@ function App() {
             move(step - 1);
     }
     function update(v) { setItems(v); setStart(null); setDay(''); warn(''); }
+    function repeatVisit(lines) {
+        update(lines.map(({ service, master, price, min }) => ({ service, master, price, min })));
+        setCat(byId(data.services, lines[0].service).category);
+        move(2);
+    }
     const account = step !== 6 && React.createElement("button", { className: "account", disabled: busy, onClick: () => user ? list() : login(false) },
         React.createElement(Icon, { name: user ? 'calendar' : 'user', size: 18 }),
         user ? 'Мои записи' : 'Войти');
@@ -2840,9 +3017,9 @@ function App() {
                     "\u0412\u044B\u0439\u0442\u0438") : account),
             activationMessage && !auth && React.createElement("p", { className: "vas-activation-message", role: "status" }, activationMessage),
             step === 1 && React.createElement(FamilyModes, { mode: "solo", onChange: setMode }),
-            step === 1 && React.createElement(Services, { data: data, items: items, update: update, cat: cat, setCat: setCat }),
+            step === 1 && React.createElement(Services, { data: data, items: items, update: update, cat: cat, setCat: setCat, onRepeat: repeatVisit }),
             step === 2 && React.createElement(Masters, { items: items, data: data, update: update }),
-            step === 3 && React.createElement(Times, { slots, day, setDay, start, setStart, priority }),
+            step === 3 && React.createElement(Times, { slots, day, setDay, start, setStart, priority, overtimeSlots }),
             step === 4 && React.createElement(React.Fragment, null,
                 React.createElement("h1", null, old ? 'Проверьте перенос' : 'Проверьте запись'),
                 React.createElement("div", { className: "scroll review" },
@@ -2854,6 +3031,7 @@ function App() {
                             clock(start),
                             " \u2013 ",
                             clock(start + minutes))),
+                    isExtraTime(overtimeSlots, day, start) && React.createElement(ExtraTimeNote, null),
                     React.createElement(Details, { items: lines, start: start }),
                     React.createElement("p", null,
                         user?.name,

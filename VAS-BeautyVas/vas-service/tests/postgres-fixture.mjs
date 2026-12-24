@@ -38,6 +38,8 @@ export async function fresh(t, app = true) {
     await db.query(sqlFile('10_email_outbox.sql'));
     await db.query(sqlFile('11_email_activation.sql'));
     await db.query(sqlFile('12_email_html.sql'));
+    await db.query(sqlFile('13_visit_reminders.sql'));
+    await db.query(sqlFile('14_overtime.sql'));
   }
   db.reconnect = connect;
   return db;

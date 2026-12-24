@@ -153,6 +153,7 @@ function Management({data,refresh,logout}){
           <div className="grow"><strong>{x.name}</strong>{x.active===false&&<small>Отключено</small>}<small>{description(x)}</small>{type==='salon'&&<small>/s/{x.id}</small>}
             {(type==='master'||type==='client')&&<RatingBadge label={type==='client'?'Рейтинг клиента':'Рейтинг специалиста'} rating={x.rating} details/>}
             {(type==='master'||type==='masterAccess')&&<MasterPrivateDetails record={x}/>}
+            {(type==='master'||type==='masterAccess'&&x.salon===data.salon?.id)&&<OvertimeControl master={type==='master'?x:byId(data.masters,x.id)} salon={data.salon} today={data.today} refresh={refresh}/>}
             {(type==='master'||type==='masterAccess')&&<div className="vas-access-strip">
               <small>{!x.account?'Личный кабинет ещё не настроен':(x.active!==false&&x.account.active?'Вход разрешён':'Вход отключён')+' · '+x.account.email}</small>
               <button type="button" className="outline" aria-label={'Доступ мастера: '+x.name} onClick={()=>{say('');setAccess({...x,salonName:admin?byId(data.salons,x.salon)?.name:data.salon?.name})}}>Доступ мастера</button>

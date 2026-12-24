@@ -30,7 +30,7 @@ const counts=async db=>(await db.query('SELECT (SELECT count(*) FROM public.appo
 
 test('07: существующая запись родитель + ребёнок сохраняется при повторной миграции из 05/06',async t=>{
   const db=await fresh(t,false)
-  for(const name of ['02_vas_app.sql','04_consent_moderation.sql','05_family_groups.sql','06_branch_display.sql','09_email_verification.sql','10_email_outbox.sql','11_email_activation.sql','12_email_html.sql'])await db.query(sqlFile(name))
+  for(const name of ['02_vas_app.sql','04_consent_moderation.sql','05_family_groups.sql','06_branch_display.sql','09_email_verification.sql','10_email_outbox.sql','11_email_activation.sql','12_email_html.sql','13_visit_reminders.sql','14_overtime.sql'])await db.query(sqlFile(name))
   const team=await childTeam(db),call=await customer(db)
   const old=await call('groupBook',await choose(call,request(team,2)))
   const original=await groupRows(db,old.confirmedGroup);assert.equal(original.length,2)

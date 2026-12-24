@@ -91,6 +91,8 @@ async function init() {
     await sql(sqlFile('10_email_outbox.sql'));
     await sql(sqlFile('11_email_activation.sql'));
     await sql(sqlFile('12_email_html.sql'));
+    await sql(sqlFile('13_visit_reminders.sql'));
+    await sql(sqlFile('14_overtime.sql'));
     const state = await readState(c);
     console.log(
       'PostgreSQL · ' +

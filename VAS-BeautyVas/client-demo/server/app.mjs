@@ -10,6 +10,7 @@ const defaultRoot = fileURLToPath(new URL('../public/', import.meta.url));
 
 // The landing page publishes only these packaged files, not its containing directory.
 const assets = new Map([
+  ['/assets/branding.js', 'text/javascript; charset=utf-8'],
   ['/style.css', 'text/css; charset=utf-8'],
   ['/assets/atelier-hero.webp', 'image/webp'],
   ['/assets/atelier-mark.svg', 'image/svg+xml'],
@@ -60,6 +61,18 @@ export function createSalonApp({
   }
   serviceOrigin = upstream.origin;
 
+  const policy = [
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self'",
+    "font-src 'self'",
+    "img-src 'self' https: " + serviceOrigin,
+    "connect-src 'none'",
+    "object-src 'none'",
+    "frame-ancestors 'self'",
+    "base-uri 'none'",
+    "form-action 'none'",
+  ].join('; ');
   const app = express();
   const allowedHosts = new Set([`127.0.0.1:${salonPort}`, `localhost:${salonPort}`]);
   const request = createServiceClient(serviceOrigin, fetchImpl);
@@ -68,13 +81,20 @@ export function createSalonApp({
   app.enable('case sensitive routing');
   app.enable('strict routing');
   app.use((req, res, next) => {
+    res.set({
+      'Content-Security-Policy': policy,
+      'Referrer-Policy': 'no-referrer',
+      'X-Content-Type-Options': 'nosniff',
+      'X-Frame-Options': 'SAMEORIGIN',
+    });
     if (!allowedHosts.has(req.headers.host)) return notFound(res);
     next();
   });
 
   app.get(['/', '/index.html'], async (req, res) => {
     const branch = new URL(req.originalUrl, serviceOrigin).searchParams.get('branch');
-    if (branch !== null && !/^[a-z0-9-]+$/.test(branch)) return notFound(res);
+    if (branch !== null && (branch.length > 50 || !/^[a-z0-9-]+$/.test(branch)))
+      return notFound(res);
     const showcase = await salonEntry(request, branch);
     const template = await readFile(join(root, 'index.html'), 'utf8');
     res.set({ 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });

@@ -2,8 +2,7 @@ import { existsSync, readFileSync, writeFileSync, renameSync, unlinkSync } from 
 import { fileURLToPath } from 'node:url';
 import { createInterface } from 'node:readline/promises';
 import { parseEnv } from 'node:util';
-import nodemailer from 'nodemailer';
-import { smtpSettings, isMailAddress } from '../server/email/mailer.mjs';
+import { connectSmtpTransport, smtpSettings, isMailAddress } from '../server/email/mailer.mjs';
 import { secret } from './prompt.mjs';
 
 const envPath = fileURLToPath(new URL('../.env', import.meta.url));
@@ -79,6 +78,7 @@ try {
     SMTP_HOST: 'smtp.mail.ru',
     SMTP_PORT: '465',
     SMTP_SECURE: 'true',
+    SMTP_USE_SYSTEM_IPV4: 'true',
     SMTP_USER: email,
     SMTP_PASS: password,
     SMTP_FROM: email,
@@ -86,9 +86,10 @@ try {
   };
   const config = smtpSettings(values);
   if (!config.enabled) throw Error('Проверьте SMTP-настройки.');
-  const transport = nodemailer.createTransport(config.options);
+  let transport;
   let verified = false;
   try {
+    transport = await connectSmtpTransport(config, values);
     await transport.verify();
     verified = true;
     console.log('SMTP авторизация прошла. Пробные письма не отправлялись.');
@@ -99,7 +100,7 @@ try {
         : 'SMTP_ERROR';
     console.log('SMTP не удалось проверить (' + reason + ').');
   } finally {
-    transport.close();
+    transport?.close();
   }
   if (
     !verified &&
